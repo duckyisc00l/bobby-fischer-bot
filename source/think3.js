@@ -4,9 +4,10 @@ function botMove(){
  if(over)return;busy=true;status();
  const id=++reqId,t0=Date.now(),key=moves.join(' '),ply=moves.length;let got=false;const live=()=>!got&&id===reqId;
  const done=(u,nt,least)=>{if(!live())return;got=true;setTimeout(()=>{if(id!==reqId)return;busy=false;note=nt||'';play(E.fromUci(u)||E.legal()[0],true);runPre();if(!preT)ponder()},Math.max(0,(least||300)-(Date.now()-t0)))};
+ // A position the real Fischer had: play one of his moves. Where the network has a say in which one, ask it.
  const bk=recall();
- if(bk){const g=bk[1].g.slice().sort((a,b)=>b[0]-a[0])[0];
-  book={opp:g[1],yr:g[2]};done(bk[0],'Real Fischer move: he played this against '+g[1]+' in '+g[2]+(bk[1].n>1?' ('+bk[1].n+' games)':'')+'.',ply?300:1200);return}
+ if(bk){const go=P=>{if(!live())return;const [u,n,g]=recall(P)[0];book={opp:g[1],yr:g[2]};done(u,'Real Fischer move: he played this against '+g[1]+' in '+g[2]+(n>1?' ('+n+' games)':'')+'.',ply?300:1200)};
+  if(bk[1]<2||!brain.ready)go(null);else{askNets().then(go,()=>go(null));setTimeout(()=>go(null),7000)}return}
  const legal=E.legal(),pos='position startpos moves '+key;if(legal.length===1){done(E.uci(legal[0]),'',500);return}
  const backup=()=>{if(!live())return;let u='';try{const W=makeEngine();W.setFen(START);for(const x of moves)W.make(W.fromUci(x));u=W.think(500).uci}catch(e){}done(u)};
  const lost=top=>{losing=top<=-700&&ply>=20?losing+1:0;if(losing>=3){got=true;resign();return true}};
@@ -78,7 +79,7 @@ async function askNets(mv=moves.slice()){if(!brain.ready)return null;const W=sec
  const c=W.side,L=W.legal().map(m=>W.uci(m)),sq=x=>{const f=x.charCodeAt(0)-97,r=+x[1]-1;return (c?7-r:r)*8+f};
  const read=s=>{const v=L.map(u=>{const a=sq(u),b=sq(u.slice(2));return u[4]?s[4096+((a&7)*8+(b&7))*4+'qrbn'.indexOf(u[4])]:s[a*64+b]}),m=Math.max(...v),x=v.map(z=>Math.exp(z-m)),q=x.reduce((a,b)=>a+b,0),H={};L.forEach((u,i)=>H[u]=x[i]/q);return H};
  const {m,l}=await brain.ask(t,leelaPlanes(mv,W));if(!m)return null;const M=read(m);return l?{b:read(l),m:M,big:true}:{b:M,m:M,big:false}}
-window.fischer={get ready(){return brain.ready},ask:askNets,lab:()=>({study,MEM,BIGPICK,engine:bg,E,pre,sel,busy,over,preT,drag,LINES,say,me,moves,sfx})};   // for testing
+window.fischer={get ready(){return brain.ready},ask:askNets,lab:()=>({study,MEM,BIGPICK,engine:bg,E,pre,sel,busy,over,preT,drag,LINES,say,me,moves,sfx,recall,newWho,get who(){return who},set who(x){who=x}})};   // for testing
 let bg=null,pageSF=null;
 function local(){if(!pageSF){let raw=null,q=[];const send=c=>q?q.push(c):raw(c),e=makeEng(send);
  const fail=()=>{if(pageSF===e)pageSF=null};

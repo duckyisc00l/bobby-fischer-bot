@@ -6,7 +6,7 @@ A chess bot for your browser that tries to play like Bobby Fischer. Who gets Whi
 
 ## How it picks a move
 
-1. If Fischer ever had the position on the board, it plays the move he chose most often there (825 of his games, 1955 to 1992).
+1. Each game it is the Fischer of one year, and the page says which. If Fischer ever had the position on the board, it plays one of his real moves there (from 825 of his games, 1955 to 1992). The first two moves are drawn, each as often as Fischer played it around that year, so the openings vary from game to game. After that it plays the one that fits the year best.
 2. Otherwise Stockfish 19 looks at the position for about 3 seconds, while two networks say what strong players would do there: a big one from Leela Chess Zero that ChessDS trained further on grandmaster games, and Maia-3.
 3. A picker that has studied all of Fischer's own decisions weighs this up and chooses. It also likes positions that lead back to his real games.
 
@@ -30,12 +30,12 @@ How often it picks exactly the move Fischer played, on games it was not taught w
 
 | | Whole games | After move six |
 |---|---|---|
-| 165 test games, with the networks as they are on the site | **72.5%** (71.3 to 73.7) | 71.0% |
-| All 825 games, each one treated as unseen, full-size network | **71.6%** (71.0 to 72.2) | 69.6% |
-| The same, only games where he was White | 72.4% (71.6 to 73.2) | 69.9% |
-| The same, only games where he was Black | 70.7% (69.9 to 71.5) | 69.3% |
+| 165 test games, with the networks as they are on the site | **72.7%** (71.5 to 73.9) | 71.2% |
+| All 825 games, each one treated as unseen, full-size network | **71.6%** (71.1 to 72.2) | 69.7% |
+| The same, only games where he was White | 72.3% (71.5 to 73.2) | 70.1% |
+| The same, only games where he was Black | 70.8% (70.0 to 71.7) | 69.4% |
 
-In brackets: the 95% range. The networks never saw any of these games. The second line is the safer estimate, because the 165 test games turned out a little easier than the rest.
+In brackets: the 95% range. Each game is scored with the bot as the Fischer of that game's year. For a drawn move, what counts is its chance of drawing the right one. The networks never saw any of these games. The second line is the safer estimate, because the 165 test games turned out a little easier than the rest.
 
 ## Credits
 

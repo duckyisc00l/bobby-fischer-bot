@@ -4,6 +4,7 @@ const LINES={
  loading:["One moment. I'm going through my old games."],
  youwhite:["Again? Take White. You'll need it.","You get White this time. It won't help.","Your turn to start. Make it a good one."],
  hewhite:["Again? I'll take White.","White for me this time. Watch closely.","I start. Try to keep up."],
+ year:["Today you get the {y} me.","It's {y} again. Good year.","Pretend it's {y}. I do."],
  quit:["Wise choice. Next game.","I did tell you to resign.","Finally. Let's try that again."],
  back:["I haven't touched a thing.","Back for more? Where were we.","You came back. I'm impressed."],
  sicilian:["The Sicilian? That's my defence."],
