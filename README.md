@@ -7,25 +7,31 @@ A chess bot for your browser that tries to play like Bobby Fischer. You are Whit
 ## How it picks a move
 
 1. If Fischer ever had the position on the board, it plays the move he chose most often there (825 of his games, 1955 to 1992).
-2. Otherwise Stockfish 19 thinks for about 3 seconds, Maia-3 (a network trained on human games) guesses which moves a person would play, and a style model trained on Fischer's games helps pick between them. It never gives up more than 0.3 of a pawn against Stockfish's best move.
-3. In close calls it steers towards positions from Fischer's real games. It resigns when it is completely lost.
+2. Otherwise Stockfish 19 looks at the position for about 3 seconds, while two networks say what strong players would do there: a big one from Leela Chess Zero that ChessDS trained further on grandmaster games, and Maia-3.
+3. A picker that has studied all of Fischer's own decisions weighs this up and chooses. It also likes positions that lead back to his real games.
 
-Maia-3 is a 23 MB download that is kept for next time. Until it has loaded, a smaller network stands in.
+It resigns when it is completely lost. There is no fixed limit on what a move may give up. In tests its moves cost 0.07 of a pawn on average by Stockfish's reckoning, and about 1 in 100 cost more than a pawn.
+
+The networks are a 137 MB download that the browser keeps for next time. You can play while they load: until the big one has arrived, Maia-3 (the first 23 MB) does the job alone, and before that a small network inside the page.
 
 ### How close is it?
 
-Tested on Fischer games it was not trained on, with those games removed from its memory:
+How often it picks exactly the move Fischer played, on games it was not taught with and with the game itself taken out of its memory:
 
-- Whole games, openings included: his exact move about 67% of the time (give or take 2 points).
-- After move six: about 64% (2,056 positions from 165 games).
+| | Whole games | After move six |
+|---|---|---|
+| 165 test games, with the networks as they are on the site | **72.5%** (71.3 to 73.7) | 71.0% |
+| All 825 games, each one treated as unseen, full-size network | **71.6%** (71.0 to 72.2) | 69.6% |
+| The same, only games where he was Black | 70.7% (69.9 to 71.5) | 69.3% |
 
-Steering is not included in either figure.
+In brackets: the 95% range. The networks never saw any of these games. The second line is the safer estimate, because the 165 test games turned out a little easier than the rest.
 
 ## Credits
 
 - [Stockfish 19](https://github.com/nmrugg/stockfish.js) and [Stockfish 10](https://github.com/niklasf/stockfish.js) (GPL v3)
+- [Leela BT4, fine-tuned by ChessDS](https://huggingface.co/ChessDS/BT4_FT_ChessDS_Dec_26) (GPL v3 or later), based on BT4-it332 by the [Leela Chess Zero](https://lczero.org/) project. Changed here: squeezed from 736 to 114 MB, see `net/NOTICE.md`
+- [Maia-3 23M](https://github.com/CSSLab/maia3) (GNU AGPL v3, see `net/LICENSE`): weights converted to 8 bits
 - [Maia 1900](https://github.com/CSSLab/maia-chess) (GPL v3), changed here: retrained on grandmaster games, then on Fischer's
-- [Maia-3 23M](https://github.com/CSSLab/maia3) (GNU AGPL v3, see `net/LICENSE`): weights converted to 8 bits, run by `source/net.c`
 - Game records from [PGN Mentor](https://www.pgnmentor.com/)
 
 The rest of the code is under the GNU GPL v3 (see `LICENSE`), and its source is in `source/`. The licence does not cover the picture, board and piece images or music, which belong to their owners. This is a fan project and is not connected with Bobby Fischer's estate.

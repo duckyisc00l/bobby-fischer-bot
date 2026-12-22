@@ -1,0 +1,81 @@
+let losing=0,lastEval=null,W2=null;const second=()=>W2||(W2=makeEngine());   // a second board for looking around
+function botMove(){
+ if(over)return;busy=true;status();
+ const id=++reqId,t0=Date.now(),key=moves.join(' '),ply=moves.length;let got=false;const live=()=>!got&&id===reqId;
+ const done=(u,nt,least)=>{if(!live())return;got=true;setTimeout(()=>{if(id!==reqId)return;busy=false;note=nt||'';play(E.fromUci(u)||E.legal()[0]);ponder()},Math.max(0,(least||300)-(Date.now()-t0)))};
+ const bk=recall();
+ if(bk){const g=bk[1].g.slice().sort((a,b)=>b[0]-a[0])[0];
+  done(bk[0],'Real Fischer move: he played this against '+g[1]+' in '+g[2]+(bk[1].n>1?' ('+bk[1].n+' games)':'')+'.');return}
+ const legal=E.legal(),pos='position startpos moves '+key;if(legal.length===1){done(E.uci(legal[0]),'',500);return}
+ const backup=()=>{if(!live())return;let u='';try{const W=makeEngine();W.setFen(START);for(const x of moves)W.make(W.fromUci(x));u=W.think(500).uci}catch(e){}done(u)};
+ const lost=top=>{losing=top<=-700&&ply>=20?losing+1:0;if(losing>=3){got=true;resign();return true}};
+ const full=async(e,views)=>{e.cancel();const R=await study(e,views,moves.slice(),lastEval&&lastEval[0]===ply-2?lastEval[1]:null,live);if(!live()||R===null)return;if(R===0){quick(e,1100,600);return}
+  if(lost(R.top))return;lastEval=[ply,R.top];const u=R.pick();window.fischer.last={S:R.S,P:R.P,u,ms:Date.now()-t0};
+  // obvious moves come quickly, hard ones take him longer
+  const sure=R.P.b[u]||0;done(u,'',sure>.85?900:sure>.5?1900:2800)};
+ // The shorter way, for when no network answers or the engine has to run inside the page
+ const quick=async(e,a,b)=>{let H=null;e.cancel();const r=await e.search([pos,'setoption name MultiPV value 1'],'movetime '+a);if(!live()||!r)return;
+  const q=await e.search(['setoption name MultiPV value 4'],'movetime '+b);if(!live())return;const l=q?Object.entries(lastOf(q[1])).map(([m,x])=>[m,x[0],x[1]]):[];
+  if(l.length&&lost(Math.max(...l.map(x=>x[1]))))return;let f='';try{H=human();f=chooseFischer(E,r[0],l,STYLE,MIX,moves,H,steer)}catch(err){}done(f||r[0])};
+ const inPage=()=>{if(!live())return;try{quick(local(),455,196)}catch(e){pageSF=null;backup();return}setTimeout(()=>{if(live()){pageSF=null;backup()}},4000)};
+ if(bg&&bg.ready){full(bg,askNets()).catch(()=>{if(live())inPage()});setTimeout(()=>{if(live()){dropBg();inPage()}},14000)}
+ else setTimeout(inPage,60);
+}
+// Three looks with Stockfish: a glance at every move, a long look for the best one, then a comparison of the moves that
+// strong players would think of. The networks say meanwhile what those are. Same effort as in the accuracy test.
+// Gives {S, P, top, pick}; 0 if no network answers; null if the game has moved on.
+async function study(e,views,mv,before,live){const W=second();W.setFen(START);for(const u of mv)W.make(W.fromUci(u));const legal=W.legal().map(m=>W.uci(m));
+ const g=await e.search(['position startpos moves '+mv.join(' '),'setoption name MultiPV value 256'],'depth 6');if(!live()||!g)return null;
+ const gl=Object.entries(lastOf(g[1])).map(([m,x])=>[m,x[0]]).sort((a,b)=>b[1]-a[1]);
+ const a=await e.search(['setoption name MultiPV value 1'],'nodes 850000 movetime 2600');if(!live()||!a)return null;
+ const P=await views;if(!live())return null;if(!P)return 0;
+ const h=[];for(const x of a[1])if(x[2]>=4){const q=h[h.length-1];if(q&&q[0]===x[2])h.pop();h.push([x[2],x[0],x[1]])}
+ const fav=(p,n,least)=>Object.keys(p).sort((x,y)=>p[y]-p[x]).slice(0,n).filter(u=>p[u]>=least);
+ const c=[...new Set([a[0],...fav(P.b,5,.01),...fav(P.m,3,.04),...gl.slice(0,2).map(x=>x[0])])].filter(u=>legal.includes(u));
+ const q=await e.search(['setoption name MultiPV value '+c.length],'nodes 400000 movetime 1300 searchmoves '+c.join(' '));if(!live()||!q)return null;
+ const L=Object.entries(lastOf(q[1])).map(([m,x])=>[m,x[0],x[1],x[2]]);if(!L.length)L.push([a[0],0,1,0]);
+ const S={g:gl,h,b:a[0],L,d:before},pick=(count=steer)=>{const seen=[],W=second();W.setFen(START);for(const u of mv){seen.push(W.hash);W.make(W.fromUci(u))}return pickFischer(W,S,P,P.big?BIGPICK:SMALLPICK,STYLE,mv,seen,m=>count(m,W))};
+ return {S,P,top:Math.max(...L.map(x=>x[1])),pick}}
+// last word on every move: [score, depth, score one step earlier]
+function lastOf(L){const o={};for(const x of L){const q=o[x[0]];if(!q)o[x[0]]=[x[1],x[2],x[1]];else if(x[2]>q[1])o[x[0]]=[x[1],x[2],q[0]];else q[0]=x[1]}return o}
+function pickFischer(W,S,P,M,style,mv,seen,steer){const [C,X]=rows4(W,S,P,style,mv,seen,steer),t=treeScore(M.trees,X);let bi=0,bs=-1e9;X.forEach((x,i)=>{let s=0;M.li.forEach((k,j)=>s+=M.w[j]*x[k]);s=s*M.a+t[i]*M.b;if(s>bs){bs=s;bi=i}});return C[bi]}
+function resign(){busy=false;over=true;losing=0;if(bg)bg.cancel();note='';$('nt').textContent='';st.textContent='Fischer resigns. You beat him!';clearTimeout(endT);endT=setTimeout(()=>card('You won!','Fischer resigns.','Play again',true),900)}
+// how many of Fischer's real positions could come up after this move
+function steer(m,W=E){let n=0;W.make(m);for(const r of W.legal()){W.make(r);const e=MEM.get(W.side+':'+W.hash);if(e)for(const u in e)n+=e[u].n;W.unmake()}W.unmake();return n}
+// one engine, one search at a time. An answer: [best move, [[move, score, depth], ...] as they came]
+function makeEng(send){
+ const e={ready:false,cur:null,tail:Promise.resolve(),gen:0};
+ e.heard=s=>{if(typeof s!=='string'||!e.cur)return;if(s.startsWith('bestmove')){const c=e.cur;e.cur=null;c.end([s.split(' ')[1],c.got])}
+  else{const m=s.match(/ depth (\d+) .*multipv (\d+) score (cp|mate) (-?\d+).* pv (\S+)/);if(m&&!/bound/.test(s))e.cur.got.push([m[5],m[3]==='mate'?(+m[4]>0?3000:-3000):+m[4],+m[1]])}};
+ e.cancel=()=>{e.gen++;if(e.cur)send('stop')};
+ e.search=(pre,how)=>{const g=e.gen;return e.tail=e.tail.then(()=>g!==e.gen?null:new Promise(r=>{e.cur={got:[],end:r};pre.forEach(send);send('go '+how)}))};
+ return e}
+const STYLE=__STYLE__,MIX=__MIXW__,BIGPICK=__BIGPICK__,SMALLPICK=__SMALLPICK__;
+// ---- the networks, in a worker of their own: Maia-3 first, then the big one that has learnt from grandmaster games ----
+const brain=location.protocol.startsWith('http')?startNets('net/worker.js?v=__NETV__'+(navigator.connection&&navigator.connection.saveData?'&small':''),b=>{const l=b.loading,A=__MB_SMALL__,B=__MB_BIG__;
+ $('ld').textContent=l?'Loading Fischer\'s full brain (once): '+Math.round(l.name==='maia'?A*l.p/100:A+B*l.p/100)+' of '+Math.round(A+B)+' MB. You can play already.':''}):{ready:false};
+// what the networks expect him to play: {b, m, big} with a probability for every legal move, or null
+async function askNets(mv=moves.slice()){if(!brain.ready)return null;const W=second();W.setFen(START);const S=[];
+ const snap=()=>{const c=W.side,b=new Uint8Array(64);for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=W.pieceAt(f,r);if(p){const bl=p===p.toLowerCase()?1:0;b[(c?7-r:r)*8+f]=1+'pnbrqk'.indexOf(p.toLowerCase())+(bl===c?0:6)}}S.push(b)};
+ snap();for(const u of mv){W.make(W.fromUci(u));snap()}
+ const t=new Uint8Array(6144);for(let h=0;h<8;h++){const b=S[Math.max(0,S.length-8+h)];for(let s=0;s<64;s++)if(b[s])t[s*96+h*12+b[s]-1]=1}
+ const c=W.side,L=W.legal().map(m=>W.uci(m)),sq=x=>{const f=x.charCodeAt(0)-97,r=+x[1]-1;return (c?7-r:r)*8+f};
+ const read=s=>{const v=L.map(u=>{const a=sq(u),b=sq(u.slice(2));return u[4]?s[4096+((a&7)*8+(b&7))*4+'qrbn'.indexOf(u[4])]:s[a*64+b]}),m=Math.max(...v),x=v.map(z=>Math.exp(z-m)),q=x.reduce((a,b)=>a+b,0),H={};L.forEach((u,i)=>H[u]=x[i]/q);return H};
+ const {m,l}=await brain.ask(t,leelaPlanes(mv,W));if(!m)return null;const M=read(m);return l?{b:read(l),m:M,big:true}:{b:M,m:M,big:false}}
+window.fischer={get ready(){return brain.ready},ask:askNets,lab:()=>({study,MEM,BIGPICK,engine:bg})};   // for testing
+let bg=null,pageSF=null;
+function local(){if(!pageSF){let raw=null,q=[];const send=c=>q?q.push(c):raw(c),e=makeEng(send);
+ const fail=()=>{if(pageSF===e)pageSF=null};
+ raw=startSF(s=>e.heard(s),k=>{window.engineKind=k+', in the page';const l=q;q=null;l.forEach(raw);e.ready=true},fail);pageSF=e}return pageSF}
+function dropBg(){try{bg&&bg.w.terminate()}catch(e){}bg=null}
+// while you think, he thinks too (background engine only, 20 seconds at most to spare the battery)
+function ponder(){if(over||!bg||!bg.ready||document.hidden||E.side!==me)return;bg.cancel();bg.search(['position startpos moves '+moves.join(' '),'setoption name MultiPV value 1'],'movetime 20000')}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&bg&&!busy)bg.cancel()});
+try{
+ const src=$('sfs').textContent+';let raw=null,q=[];onmessage=e=>q?q.push(e.data):raw(e.data);raw=startSF(s=>postMessage(s),k=>{const l=q;q=null;l.forEach(raw);postMessage("up "+k)},()=>postMessage("dead"));';
+ const w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+ const e=bg=makeEng(c=>w.postMessage(c));e.w=w;
+ w.onmessage=m=>{const s=m.data;if(s==='dead')dropBg();else if(typeof s==='string'&&s.startsWith('up ')){e.ready=true;window.engineKind=s.slice(3)+', in the background'}else e.heard(s)};w.onerror=dropBg;
+}catch(e){bg=null}
+// if the background one hasn't woken up, warm up the in-page one before it's needed
+setTimeout(()=>{if(!(bg&&bg.ready))try{local()}catch(e){}},1800);
