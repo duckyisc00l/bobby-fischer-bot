@@ -10,8 +10,8 @@ rep("function newGame(){","function newGame(){losing=0;if(bg)bg.cancel();")
 rep("if(over){clearTimeout(endT);","if(over){if(bg)bg.cancel();clearTimeout(endT);")
 rep(' <div id="nt"></div>',' <div id="nt"></div>\n <div id="ld" role="status"></div>')
 rep("#mv b{","#ld{font-size:14px;color:#a9a9a9}#ld:empty{display:none}\n#mv b{")
-# prefer remembered lines that lead to more of his games
-rep("let t=Math.random()*l.reduce((a,x)=>a+x[1].w,0);for(const x of l){t-=x[1].w;if(t<=0)return x}return l[0]}","for(const x of l)x[2]=x[1].w*(1+Math.log(1+steer(E.fromUci(x[0]))));\n let t=Math.random()*l.reduce((a,x)=>a+x[2],0);for(const x of l){t-=x[2];if(t<=0)return x}return l[0]}")
+# in a remembered position, play his favourite: the move he chose most often there (his better results break ties)
+rep("let t=Math.random()*l.reduce((a,x)=>a+x[1].w,0);for(const x of l){t-=x[1].w;if(t<=0)return x}return l[0]}","l.sort((a,b)=>b[1].n-a[1].n||b[1].w-a[1].w);return l[0]}")
 rep("Engine: Stockfish 10 (<a href=\"https://github.com/niklasf/stockfish.js\">github.com/niklasf/stockfish.js</a>) and Maia 1900 (<a href=\"https://github.com/CSSLab/maia-chess\">github.com/CSSLab/maia-chess</a>), both free software under the GPL v3.",
  "Built with Stockfish 19 and 10, <a href=\"https://github.com/CSSLab/maia3\">Maia-3</a> and <a href=\"https://github.com/CSSLab/maia-chess\">Maia 1900</a>. Free software: <a href=\"https://github.com/duckyisc00l/bobby-fischer-bot\">source and licences</a>.")
 h=re.sub(r'<meta name="claude:search"[^>]*>','<meta name="description" content="Play chess against a bot that plays the moves Bobby Fischer chose in his real games.">',h,count=1)

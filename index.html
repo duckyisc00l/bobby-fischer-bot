@@ -415,8 +415,7 @@ const MEM=new Map();
    B.make(m)}}}
 function recall(){const e=MEM.get(E.side+':'+E.hash);if(!e)return null;
  const l=Object.keys(e).filter(u=>E.fromUci(u)).map(u=>[u,e[u]]);if(!l.length)return null;
- for(const x of l)x[2]=x[1].w*(1+Math.log(1+steer(E.fromUci(x[0]))));
- let t=Math.random()*l.reduce((a,x)=>a+x[2],0);for(const x of l){t-=x[2];if(t<=0)return x}return l[0]}
+ l.sort((a,b)=>b[1].n-a[1].n||b[1].w-a[1].w);return l[0]}
 const E=makeEngine();
 let moves=[],sans=[],sel=-1,targets=[],busy=false,over=false,lastFrom=-1,lastTo=-1,lastBy=-1,worker=null,reqId=0,me=0,note='';
 const $=id=>document.getElementById(id);
