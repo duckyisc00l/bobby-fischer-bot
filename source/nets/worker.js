@@ -35,11 +35,12 @@ async function pour(response, into, seen = () => {}) {
   }
   if (n < into.length) throw Error('cut short');
 }
+const byNetwork = e => { throw Object.assign(Error(String(e)), { net: 1 }) };   // to be told apart from a device that can't hold the network
 const download = (url, into, seen, cache) => tries(async () => {
   const stop = new AbortController(); let clock;
   const alive = n => { clearTimeout(clock); clock = setTimeout(() => stop.abort(), STALL); seen(n) };
   try { alive(0); await pour(await fetch(url, { signal: stop.signal, cache }), into, alive) } finally { clearTimeout(clock); stop.abort() }
-});
+}).catch(byNetwork);
 async function stored(cache, url, into) {
   try { const hit = await soon(cache.match(url)); if (hit) { await pour(hit, into); return true } } catch (e) {}   // a damaged copy: fetch it again
   return false;
@@ -50,7 +51,7 @@ async function kernel(net) {
   for (const f of net.wasm) try {
     return await WebAssembly.compile(await tries(async () => {
       const r = await fetch(f); if (!r.ok) throw Error('HTTP ' + r.status); return r.arrayBuffer();
-    }));
+    }).catch(byNetwork));
   } catch (e) { why = e }
   throw why;
 }
@@ -64,7 +65,7 @@ async function load(net) {
   try { cache = storage && await soon(caches.open(storeOf(net))) } catch (e) {}
   for (let i = 0; i < net.parts.length; i++) {
     const url = net.parts[i], from = at, into = n.into.subarray(at, at += net.sizes[i]);
-    if (cache && await stored(cache, url, into)) continue;
+    if (cache && await stored(cache, url, into)) { postMessage({ p: shown = Math.min(99, Math.floor(at / n.into.length * 100)), name: net.name, stored: 1 }); continue }
     await download(url, into, got => {
       const p = Math.min(99, Math.floor((from + got) / n.into.length * 100)); if (p > shown) postMessage({ p: shown = p, name: net.name });
     }, cache && !full ? 'no-store' : 'default');   // the browser's own cache need not keep it as well
@@ -86,7 +87,7 @@ async function tidy() {   // older versions only take up space. True if the stor
       postMessage({ ready: 1, only: NETS[0].name });
       if (/[?&]small\b/.test(location.search)) throw Error('left out');   // started as worker.js?small
       big = await load(NETS[1]);
-    } catch (e) { return postMessage({ ready: 1, only: NETS[0].name, lost: NETS[1].name, why: String(e) }) }
+    } catch (e) { return postMessage({ ready: 1, only: NETS[0].name, lost: NETS[1].name, net: e.net, why: String(e) }) }
     postMessage({ ready: 1 });
-  } catch (e) { postMessage({ bad: 1, why: String(e) }) }
+  } catch (e) { postMessage({ bad: 1, net: e.net, why: String(e) }) }
 })();

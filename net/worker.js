@@ -1,6 +1,6 @@
 // Runs the networks away from the page, so that the game never stutters. The small one is loaded first and answers alone
 // while the big one is still on its way. NOTES.md lists the messages.
-importScripts('nets.js?v=365de61c4e');
+importScripts('nets.js?v=bf7992e566');
 // Filled in by cut.py, the small network first: [{name, v: version, wasm: [kernel, ...], levels, parts: [file, ...], sizes: [bytes, ...]}, ...]
 const NETS = [{"name":"maia","v":"175ed8966f","wasm":["nets-697262f1e9.wasm"],"parts":["maia-175ed8966f-0.bin","maia-175ed8966f-1.bin"],"sizes":[12000000,10842416]},{"name":"big","v":"ed2262cbb1","wasm":["big-r-d63ac798fa.wasm","big-27124e8e57.wasm"],"parts":["big-ed2262cbb1-0.bin","big-ed2262cbb1-1.bin","big-ed2262cbb1-2.bin","big-ed2262cbb1-3.bin","big-ed2262cbb1-4.bin","big-ed2262cbb1-5.bin","big-ed2262cbb1-6.bin","big-ed2262cbb1-7.bin","big-ed2262cbb1-8.bin","big-ed2262cbb1-9.bin"],"sizes":[12000000,12000000,12000000,12000000,12000000,12000000,12000000,12000000,12000000,5740800],"levels":{"4":[-127,-96,-75,-58,-44,-31,-18,-6,6,18,31,44,58,75,96,127],"5":[-127,-104,-89,-77,-67,-59,-51,-45,-38,-33,-27,-22,-17,-12,-7,-2,2,7,12,17,22,27,33,38,45,51,59,67,77,89,104,127]}}];
 const PAUSES = [1000, 4000];   // a part that fails is tried again after these waits (ms), then given up
@@ -35,11 +35,12 @@ async function pour(response, into, seen = () => {}) {
   }
   if (n < into.length) throw Error('cut short');
 }
+const byNetwork = e => { throw Object.assign(Error(String(e)), { net: 1 }) };   // to be told apart from a device that can't hold the network
 const download = (url, into, seen, cache) => tries(async () => {
   const stop = new AbortController(); let clock;
   const alive = n => { clearTimeout(clock); clock = setTimeout(() => stop.abort(), STALL); seen(n) };
   try { alive(0); await pour(await fetch(url, { signal: stop.signal, cache }), into, alive) } finally { clearTimeout(clock); stop.abort() }
-});
+}).catch(byNetwork);
 async function stored(cache, url, into) {
   try { const hit = await soon(cache.match(url)); if (hit) { await pour(hit, into); return true } } catch (e) {}   // a damaged copy: fetch it again
   return false;
@@ -50,7 +51,7 @@ async function kernel(net) {
   for (const f of net.wasm) try {
     return await WebAssembly.compile(await tries(async () => {
       const r = await fetch(f); if (!r.ok) throw Error('HTTP ' + r.status); return r.arrayBuffer();
-    }));
+    }).catch(byNetwork));
   } catch (e) { why = e }
   throw why;
 }
@@ -64,7 +65,7 @@ async function load(net) {
   try { cache = storage && await soon(caches.open(storeOf(net))) } catch (e) {}
   for (let i = 0; i < net.parts.length; i++) {
     const url = net.parts[i], from = at, into = n.into.subarray(at, at += net.sizes[i]);
-    if (cache && await stored(cache, url, into)) continue;
+    if (cache && await stored(cache, url, into)) { postMessage({ p: shown = Math.min(99, Math.floor(at / n.into.length * 100)), name: net.name, stored: 1 }); continue }
     await download(url, into, got => {
       const p = Math.min(99, Math.floor((from + got) / n.into.length * 100)); if (p > shown) postMessage({ p: shown = p, name: net.name });
     }, cache && !full ? 'no-store' : 'default');   // the browser's own cache need not keep it as well
@@ -86,7 +87,7 @@ async function tidy() {   // older versions only take up space. True if the stor
       postMessage({ ready: 1, only: NETS[0].name });
       if (/[?&]small\b/.test(location.search)) throw Error('left out');   // started as worker.js?small
       big = await load(NETS[1]);
-    } catch (e) { return postMessage({ ready: 1, only: NETS[0].name, lost: NETS[1].name, why: String(e) }) }
+    } catch (e) { return postMessage({ ready: 1, only: NETS[0].name, lost: NETS[1].name, net: e.net, why: String(e) }) }
     postMessage({ ready: 1 });
-  } catch (e) { postMessage({ bad: 1, why: String(e) }) }
+  } catch (e) { postMessage({ bad: 1, net: e.net, why: String(e) }) }
 })();

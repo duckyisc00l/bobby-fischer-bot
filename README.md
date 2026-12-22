@@ -12,7 +12,7 @@ A chess bot for your browser that tries to play like Bobby Fischer. You are Whit
 
 It resigns when it is completely lost. There is no fixed limit on what a move may give up. In tests its moves cost 0.07 of a pawn on average by Stockfish's reckoning, and about 1 in 100 cost more than a pawn.
 
-The networks are a 137 MB download that the browser keeps for next time. You can play while they load: until the big one has arrived, Maia-3 (the first 23 MB) does the job alone, and before that a small network inside the page.
+The networks are a 137 MB download, and the board stays shut until all of it has arrived. The browser keeps it, so later visits start within seconds. A broken download carries on where it stopped. If a device can't hold the big network, he plays with Maia-3 alone and the page says so.
 
 ### How close is it?
 

@@ -1,3 +1,4 @@
+let shut=location.protocol.startsWith('http');   // no playing until his whole brain is here (see gate)
 let losing=0,lastEval=null,W2=null;const second=()=>W2||(W2=makeEngine());   // a second board for looking around
 function botMove(){
  if(over)return;busy=true;status();
@@ -52,8 +53,20 @@ function makeEng(send){
  return e}
 const STYLE=__STYLE__,MIX=__MIXW__,BIGPICK=__BIGPICK__,SMALLPICK=__SMALLPICK__;
 // ---- the networks, in a worker of their own: Maia-3 first, then the big one that has learnt from grandmaster games ----
-const brain=location.protocol.startsWith('http')?startNets('net/worker.js?v=__NETV__'+(navigator.connection&&navigator.connection.saveData?'&small':''),b=>{const l=b.loading,A=__MB_SMALL__,B=__MB_BIG__;
- $('ld').textContent=l?'Loading Fischer\'s full brain (once): '+Math.round(l.name==='maia'?A*l.p/100:A+B*l.p/100)+' of '+Math.round(A+B)+' MB. You can play already.':''}):{ready:false};
+const brain=shut?startNets('net/worker.js?v=__NETV__',gate):{ready:false};
+// The board stays shut until all of it has arrived. A broken download goes on by itself from where it was.
+function gate(b){if(!shut)return;const l=b.loading,A=__MB_SMALL__,B=__MB_BIG__;
+ if(b.ready==='both'||b.lost==='device'){if(b.lost)$('ld').textContent='This device can\'t hold Fischer\'s full brain, so he plays with a smaller one.';unlock();return}
+ if(b.lost){$('lt').textContent='Connection lost';$('ls').textContent='Trying again…';clearTimeout(gate.t);gate.n=(gate.n||0)+1;gate.t=setTimeout(b.again,Math.min(30,3*gate.n)*1000);gate.again=()=>{clearTimeout(gate.t);gate.again=null;b.again()};return}
+ if(!l)return;gate.again=null;let mb=l.name==='maia'?A*l.p/100:A+B*l.p/100;if(l.stored||mb>(gate.top||0)-13)mb=Math.max(mb,gate.top||0);gate.top=mb;   // reading back what is already here is no step back
+ if(!l.stored){gate.net=1;gate.n=0}
+ $('lt').textContent=gate.net?'Loading Fischer\'s brain':'Waking Fischer up';$('lm').textContent=gate.net?Math.round(mb)+' of '+Math.round(A+B)+' MB':'';$('ls').textContent=gate.net?'Only the first time. Wi-Fi is best.':'';
+ const p=Math.round(mb/(A+B)*100);$('lb').setAttribute('aria-valuenow',p);$('lb').firstChild.style.width=p+'%'}
+function unlock(){shut=false;$('lo').hidden=true;if(gate.wake)gate.wake.release().catch(()=>{});status()}
+// a phone that locks itself would interrupt the download, so keep the screen on until it is done
+function awake(){if(shut&&!document.hidden&&navigator.wakeLock)navigator.wakeLock.request('screen').then(x=>{gate.wake=x;if(!shut)x.release()}).catch(()=>{})}
+if(shut)awake();else unlock();
+for(const ev of ['online','visibilitychange'])(ev==='online'?window:document).addEventListener(ev,()=>{if(document.hidden)return;awake();if(gate.again)gate.again()});
 // what the networks expect him to play: {b, m, big} with a probability for every legal move, or null
 async function askNets(mv=moves.slice()){if(!brain.ready)return null;const W=second();W.setFen(START);const S=[];
  const snap=()=>{const c=W.side,b=new Uint8Array(64);for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=W.pieceAt(f,r);if(p){const bl=p===p.toLowerCase()?1:0;b[(c?7-r:r)*8+f]=1+'pnbrqk'.indexOf(p.toLowerCase())+(bl===c?0:6)}}S.push(b)};

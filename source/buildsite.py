@@ -10,6 +10,11 @@ h=h[:a]+open('think3.js').read().rstrip()+h[z:]
 rep("function newGame(){","function newGame(){losing=0;lastEval=null;if(bg)bg.cancel();")
 rep("if(over){clearTimeout(endT);","if(over){if(bg)bg.cancel();clearTimeout(endT);")
 rep(' <div id="nt"></div>',' <div id="nt"></div>\n <div id="ld" role="status"></div>')
+# the board stays shut while his brain is loading
+rep("#go.on{display:flex}","#go.on{display:flex}\n#lo{position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:450;touch-action:manipulation}#lo[hidden]{display:none}\n#lo>div{width:min(80%,320px);background:#1b1b1b;border-radius:16px;padding:22px 20px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45)}\n#lt{display:block;font-size:22px;line-height:1.2;font-weight:700}#lb{height:10px;border-radius:5px;background:#3a3a3a;overflow:hidden;margin:16px 0 12px}#lb i{display:block;height:100%;width:0;border-radius:5px;background:#6fd0c0;transition:width .3s}\n#lm{font-size:17px;min-height:1.4em;font-variant-numeric:tabular-nums}#ls{font-size:14px;color:#b9b9b9;min-height:1.4em}")
+rep(' <div id="go" role="dialog"',' <div id="lo"><div><b id="lt" role="status">Waking Fischer up</b><div id="lb" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div id="lm"></div><div id="ls"></div></div></div>\n <div id="go" role="dialog"')
+rep("function canAct(){return !busy","function canAct(){return !shut&&!busy")
+rep("st.textContent=busy?","st.textContent=shut?'Fischer isn\\'t ready yet.':busy?")
 rep("#mv b{","#ld{font-size:14px;color:#a9a9a9}#ld:empty{display:none}\n#mv b{")
 # in a remembered position, play his favourite: the move he chose most often there (his better results break ties)
 rep("let t=Math.random()*l.reduce((a,x)=>a+x[1].w,0);for(const x of l){t-=x[1].w;if(t<=0)return x}return l[0]}","l.sort((a,b)=>b[1].n-a[1].n||b[1].w-a[1].w);return l[0]}")

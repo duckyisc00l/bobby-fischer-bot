@@ -61,7 +61,7 @@ def first_visit(cx):
     check('progress goes up from 0 to 99, for each', all(x == sorted(set(x)) and x[0] == 0 and x[-1] == 99 for x in q), [f'{x[0]}..{x[-1]} in {len(x)} steps' for x in q]); check('every part fetched once, in order', got() == M + B)
     r = p.evaluate(f'compare({COUNT}, {80 // COUNT})'); check('both networks give exactly what Node gives', r['m'] == r['l'] == r['m first, then l'] == r['sent'], r)
     check('everything is stored', p.evaluate(stores) == {'fischer-net-maia': M, 'fischer-net-leela': B}); p.close(); SPEED.clear()
-    p = visit(cx, '?v=1'); r = p.evaluate('compare(3, 11)'); check('second visit: no request for weights', got() == [], [e['name'] for e in LOG]); check('... and the same answers, no progress messages', r['m'] == r['l'] == 3 and p.evaluate('news()') == [ONE, BOTH] and p.evaluate("L.every(d => !('p' in d))"), r)
+    p = visit(cx, '?v=1'); r = p.evaluate('compare(3, 11)'); check('second visit: no request for weights', got() == [], [e['name'] for e in LOG]); check('... and the same answers, progress only from the device', r['m'] == r['l'] == 3 and p.evaluate('news()') == [ONE, BOTH] and p.evaluate("L.every(d => !('p' in d) || d.stored)"), r)
 @test
 def real(cx):   # the real big network, with parts of the normal size
     size = os.path.getsize(W + 'big4.bin'); mb = size / 1e6; N = [f'big-{i}.bin' for i in range(-(-size // 12_000_000))]; Q = ['maia-0.bin', 'maia-1.bin']
@@ -79,7 +79,7 @@ def broken_connection(cx):
 def visit_broken_off(cx):
     SPEED['leela-2.bin'] = 5e5; p = visit(cx, '?v=1', "L.some(d => d.name === 'leela' && d.p > 49)"); before = p.evaluate(stores); p.close(); SPEED.clear(); half = [e for e in LOG if e['name'] == B[2]][0]
     check('page closed in the middle of the third part', B[1] in before['fischer-net-leela'] and B[2] not in before['fischer-net-leela'], f"{half['sent']} bytes of it sent")
-    p = visit(cx, '?v=1'); r = p.evaluate('compare(3, 5)'); check('the next visit fetches only what is missing', got() == B[2:], got()); check('answers', r['m'] == r['l'] == 3); check('progress starts where it was', p.evaluate("percent('leela')[0]") >= 48, p.evaluate("percent('leela')[0]"))
+    p = visit(cx, '?v=1'); r = p.evaluate('compare(3, 5)'); check('the next visit fetches only what is missing', got() == B[2:], got()); check('answers', r['m'] == r['l'] == 3); n = p.evaluate("L.filter(d => d.name === 'leela' && 'p' in d && !d.stored)[0].p"); check('downloading goes on where it was', n >= 48, n)
 @test
 def big_part_missing(cx):
     FAULT['leela-2.bin'] = ['404'] * 3; p = visit(cx, '?v=1'); n = p.evaluate('news()'); check('gives up on the big network only', n[0] == ONE and n[1].get('lost') == 'leela' and n[1]['only'] == 'maia' and len(n) == 2, n)
@@ -128,15 +128,17 @@ def page_side(cx):
     for f in B: SPEED[f] = 3e6
     p = visit(cx); p.evaluate('input(0)'); a = p.evaluate('{' + start + ';' + ask + '(0, 1500)}'); check('asked before anything is there: answers at once with nothing', a[:2] == [False, False], a); p.wait_for_function("brain.ready === 'maia' && brain.loading"); a = p.evaluate(ask + '(1, 9000)'); check('Maia alone', a[:2] == [True, False], a)
     p.close(); p = visit(cx); p.evaluate(start); p.wait_for_function("brain.ready === 'maia' && brain.loading"); check('left normally: the next visit loads the big one again', 'small' not in p.evaluate("performance.getEntriesByType('resource').map(e => e.name).join()"))
-    LOG.clear(); gone = False
-    try:
-        with p.expect_event('crash', timeout=5000):   # ends the page the way Safari does: without a goodbye
-            try: p.goto('chrome://crash')
-            except Exception: pass
-        gone = True
-    except Exception: pass
-    p.close(); SPEED.clear(); p = visit(cx); p.evaluate(start); p.wait_for_function("brain.ready === 'maia' && S.length > 1"); p.wait_for_timeout(1500); check('page killed while loading: the next visit leaves the big one out', gone and got() == [] and p.evaluate('brain.ready') == 'maia', f'really killed: {gone}')
-    a = p.evaluate(ask + '(2, 9000)'); check('... and Maia answers', a[:2] == [True, False], a); p.evaluate("localStorage.setItem('fischer-net-trying', Date.now() - 4 * 864e5)"); p.close()
+    def die():                       # ends the page the way Safari does: without a goodbye
+        try:
+            with p.expect_event('crash', timeout=5000):
+                try: p.goto('chrome://crash')
+                except Exception: pass
+            return True
+        except Exception: return False
+    gone = die(); p.close(); p = visit(cx); p.evaluate(start); p.wait_for_function("brain.ready === 'maia' && brain.loading"); check('page killed once while loading: the next visit tries again', gone and p.evaluate("localStorage.getItem('fischer-net-died')").startswith('1 '), f'really killed: {gone}')
+    gone = die(); LOG.clear()
+    p.close(); SPEED.clear(); p = visit(cx); p.evaluate(start); p.wait_for_function("brain.ready === 'maia' && S.length > 1"); p.wait_for_timeout(1500); check('killed twice: the next visit leaves the big one out', gone and p.evaluate('brain.lost') == 'device' and p.evaluate('brain.ready') == 'maia', f'really killed: {gone}')
+    a = p.evaluate(ask + '(2, 9000)'); check('... and Maia answers', a[:2] == [True, False], a); p.evaluate("localStorage.setItem('fischer-net-died', '2 ' + (Date.now() - 4 * 864e5))"); p.close()
     p = visit(cx); p.evaluate(start.replace('?v=1', '?slowbig')); p.wait_for_function("brain.ready === 'both'"); a = p.evaluate(ask + '(3, 9000)'); check('four days later it is tried again; both answer', a[:2] == [True, True], a)
     m = p.evaluate("(async () => { const [t] = await input(4), a = performance.now(); await brain.ask(t, null, 9e3); return performance.now() - a })()"); a = p.evaluate(ask + f'(5, {int(m + 250)})'); check('time is up between the two answers: Maia only', a[:2] == [True, False], a); p.wait_for_timeout(1500)
     b = [p.evaluate(ask + f'({i}, {ms})') for i, ms in ((6, int(m + 250)), (7, 9000))]; check('too slow twice: from then on Maia answers alone, without waiting', b[0][:2] == [True, False] == b[1][:2] and b[1][2] < b[0][2] + 900, b); p.wait_for_timeout(5200); check('note about loading is gone', p.evaluate("localStorage.getItem('fischer-net-trying')") is None)
