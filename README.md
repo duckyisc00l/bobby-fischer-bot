@@ -7,14 +7,18 @@ A chess bot for your browser that tries to play like Bobby Fischer. You are Whit
 ## How it picks a move
 
 1. If Fischer ever had the position on the board, it plays a move he really chose there (825 of his games, 1955 to 1992).
-2. Otherwise Stockfish finds the strongest moves, a small network guesses which ones a human would play, and a style model trained on Fischer's games picks between them. It never gives up more than 0.3 of a pawn against Stockfish's best move.
+2. Otherwise Stockfish 19 thinks for about 3 seconds, Maia-3 (a network trained on human games) guesses which moves a person would play, and a style model trained on Fischer's games helps pick between them. It never gives up more than 0.3 of a pawn against Stockfish's best move.
+3. In close calls it steers towards positions from Fischer's real games. It resigns when it is completely lost.
 
-On about 2,050 positions from Fischer games it was not trained on, it chose his exact move about 62% of the time.
+Maia-3 is a 23 MB download that is kept for next time. Until it has loaded, a smaller network stands in.
+
+In tests on 800 positions from Fischer games it was not trained on, this method chose his exact move about 65% of the time (give or take 2 points, openings not counted, steering not included).
 
 ## Credits
 
 - [Stockfish 19](https://github.com/nmrugg/stockfish.js) and [Stockfish 10](https://github.com/niklasf/stockfish.js) (GPL v3)
 - [Maia 1900](https://github.com/CSSLab/maia-chess) (GPL v3), changed here: retrained on grandmaster games, then on Fischer's
+- [Maia-3 23M](https://github.com/CSSLab/maia3) (GNU AGPL v3, see `net/LICENSE`): weights converted to 8 bits, run by `source/net.c`
 - Game records from [PGN Mentor](https://www.pgnmentor.com/)
 
-The code is under the GNU GPL v3 (see `LICENSE`), and its source is in `source/`. The licence does not cover the picture, board and piece images or music, which belong to their owners. This is a fan project and is not connected with Bobby Fischer's estate.
+The rest of the code is under the GNU GPL v3 (see `LICENSE`), and its source is in `source/`. The licence does not cover the picture, board and piece images or music, which belong to their owners. This is a fan project and is not connected with Bobby Fischer's estate.
