@@ -1,0 +1,5 @@
+part ['1', '2'] cpus 4 	: Intel(R) Xeon(R) 6975P-C
+bf16 True amx True
+on GitHub                                      picker 0.6903 (site 0.6903) change +0.0000, 95% range +0.0000 to +0.0000 | WHOLE GAMES 0.7142 (site 0.7142)
+   (14s)
+14.265178442001343

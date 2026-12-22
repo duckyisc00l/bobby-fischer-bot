@@ -1,0 +1,5 @@
+part ['0', '2'] cpus 4 	: AMD EPYC 9V74 80-Core Processor
+bf16 True amx False
+on GitHub                                      picker 0.6903 (site 0.6903) change +0.0000, 95% range +0.0000 to +0.0000 | WHOLE GAMES 0.7142 (site 0.7142)
+   (14s)
+13.657726526260376
