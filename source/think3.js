@@ -1,20 +1,28 @@
 let shut=location.protocol.startsWith('http');   // no playing until his whole brain is here (see gate)
-let losing=0,lastEval=null,W2=null;const second=()=>W2||(W2=makeEngine());   // a second board for looking around
+let losing=false,slowT=0,lastEval=null,W2=null;const second=()=>W2||(W2=makeEngine());   // a second board for looking around
 function botMove(){
- if(over)return;busy=true;status();
+ if(over)return;busy=true;status();if(away)return;   // he hasn't come to the board yet: comeLate() carries on
  const id=++reqId,t0=Date.now(),key=moves.join(' '),ply=moves.length;let got=false;const live=()=>!got&&id===reqId;
- const done=(u,nt,least)=>{if(!live())return;got=true;setTimeout(()=>{if(id!==reqId)return;busy=false;note=nt||'';play(E.fromUci(u)||E.legal()[0],true);runPre();if(!preT)ponder()},Math.max(0,(least||300)-(Date.now()-t0)))};
+ clearTimeout(slowT);slowT=setTimeout(()=>{if(id===reqId&&busy&&!over&&!asked&&!pre.length)st.textContent=often(.5)?'He has his head in his hands…':'Fischer is still thinking…'},4600);
+ // e: how he stands, if he knows. An offer of yours is answered with his move; after it he may offer a draw himself
+ const done=(u,nt,least,e=null)=>{if(!live())return;got=true;setTimeout(()=>{if(id!==reqId)return;
+  if(asked){asked=false;if(agrees(e||0)){agree();return}refuse(e||0)}
+  busy=false;note=nt||'';const mine=e!==null&&!pre.length&&wasLevel&&Math.abs(e)<=30&&ply-lastOffer>=16&&often(peace(e,ply/2)/2);if(e!==null)wasLevel=Math.abs(e)<=30;
+  play(E.fromUci(u)||E.legal()[0],true);if(mine&&!over){offered=true;lastOffer=ply;saidAt=0;say('offer',8);status()}
+  runPre();if(!preT)ponder()},Math.max(0,(least||300)-(Date.now()-t0)))};
  // A position the real Fischer had: play one of his moves. Where the network has a say in which one, ask it.
  const bk=recall();
- if(bk){const go=P=>{if(!live())return;const [u,n,g]=recall(P)[0];book={opp:g[1],yr:g[2]};done(u,'Real Fischer move: he played this against '+g[1]+' in '+g[2]+(n>1?' ('+n+' games)':'')+'.',ply?300:1200)};
+ if(bk){const go=P=>{if(!live())return;const [u,n,g]=recall(P)[0];book={opp:g[1]==='NN'?'somebody':g[1],yr:g[2],res:g[4]};
+  done(u,'Real Fischer move: he played this against '+(g[1]==='NN'?'an unknown player':g[1])+' in '+g[2]+(n>1?' ('+n+' games)':'')+'.',ply<2?1200:300+rhythm(P?openness(P.b):.1)*.6)};
   if(bk[1]<2||!brain.ready)go(null);else{askNets().then(go,()=>go(null));setTimeout(()=>go(null),7000)}return}
  const legal=E.legal(),pos='position startpos moves '+key;if(legal.length===1){done(E.uci(legal[0]),'',500);return}
  const backup=()=>{if(!live())return;let u='';try{const W=makeEngine();W.setFen(START);for(const x of moves)W.make(W.fromUci(x));u=W.think(500).uci}catch(e){}done(u)};
- const lost=top=>{losing=top<=-700&&ply>=20?losing+1:0;if(losing>=3){got=true;resign();return true}};
+ // he gives up as readily as the real one did, but not on the first bad look
+ const lost=top=>{const p=ply>=24&&losing?(GIVEUP.find(x=>top<=x[0])||[0,0])[1]:0;losing=top<=-300;if(often(p)){got=true;resign();return true}};
  const full=async(e,views)=>{e.cancel();const R=await study(e,views,moves.slice(),lastEval&&lastEval[0]===ply-2?lastEval[1]:null,live);if(!live()||R===null)return;if(R===0){quick(e,1100,600);return}
   if(lost(R.top))return;mood={top:R.top,before:lastEval&&lastEval[0]===ply-2?lastEval[1]:null};lastEval=[ply,R.top];const u=R.pick();window.fischer.last={S:R.S,P:R.P,u,ms:Date.now()-t0};
-  // obvious moves come quickly, hard ones take him longer
-  const sure=R.P.b[u]||0;done(u,'',sure>.85?900:sure>.5?1900:2800)};
+  if(hint&&hint.k===ply-1&&hint.u!==moves[ply-1]){const c=cap(R.top)-cap(hint.s);if(c>=120&&(!yours||c>yours.c))yours={c,k:ply-1,u:hint.u}}   // what your last move cost you
+  own={k:ply,b:R.S.b,u,top:R.top};done(u,'',rhythm(openness(R.P.b))*sofar(R.top),R.top)};
  // The shorter way, for when no network answers or the engine has to run inside the page
  const quick=async(e,a,b)=>{let H=null;e.cancel();const r=await e.search([pos,'setoption name MultiPV value 1'],'movetime '+a);if(!live()||!r)return;
   const q=await e.search(['setoption name MultiPV value 4'],'movetime '+b);if(!live())return;const l=q?Object.entries(lastOf(q[1])).map(([m,x])=>[m,x[0],x[1]]):[];
@@ -41,7 +49,7 @@ async function study(e,views,mv,before,live){const W=second();W.setFen(START);fo
 // last word on every move: [score, depth, score one step earlier]
 function lastOf(L){const o={};for(const x of L){const q=o[x[0]];if(!q)o[x[0]]=[x[1],x[2],x[1]];else if(x[2]>q[1])o[x[0]]=[x[1],x[2],q[0]];else q[0]=x[1]}return o}
 function pickFischer(W,S,P,M,style,mv,seen,steer){const [C,X]=rows4(W,S,P,style,mv,seen,steer),t=treeScore(M.trees,X);let bi=0,bs=-1e9;X.forEach((x,i)=>{let s=0;M.li.forEach((k,j)=>s+=M.w[j]*x[k]);s=s*M.a+t[i]*M.b;if(s>bs){bs=s;bi=i}});return C[bi]}
-function resign(){busy=false;over=true;losing=0;save();tell('resign');if(pre.length||preT)noPre();if(bg)bg.cancel();note='';$('nt').textContent='';st.textContent='Fischer resigns. You beat him!';clearTimeout(idleT);sfx('end');say('resign',9);clearTimeout(endT);endT=setTimeout(()=>card('You won!','Fischer resigns.','Play again',true),900)}
+function resign(){busy=false;over=true;ended='won';losing=false;offered=asked=false;save();tell('resign');if(pre.length||preT)noPre();if(bg)bg.cancel();note='';$('nt').textContent='';mark();st.textContent='Fischer resigns. You beat him!';clearTimeout(idleT);sfx('end');say('resign',9);clearTimeout(endT);endT=setTimeout(()=>card('You won!','Fischer stops the clock and shakes your hand.','Play again',true),900)}
 // how many of Fischer's real positions could come up after this move
 function steer(m,W=E){let n=0;W.make(m);for(const r of W.legal()){W.make(r);const e=MEM.get(W.side+':'+W.hash);if(e)for(const u in e)n+=e[u].n;W.unmake()}W.unmake();return n}
 // one engine, one search at a time. An answer: [best move, [[move, score, depth], ...] as they came]
@@ -63,7 +71,7 @@ function gate(b){if(!shut)return;const l=b.loading,A=__MB_SMALL__,B=__MB_BIG__;
  if(!l.stored){if(!gate.net)say('loading',5);gate.net=1;gate.n=0}
  $('lt').textContent=gate.net?'Loading Fischer\'s brain':'Waking Fischer up';$('lm').textContent=gate.net?Math.round(mb)+' of '+Math.round(A+B)+' MB':'';$('ls').textContent=gate.net?'Only the first time. Wi-Fi is best.':'';
  const p=Math.round(mb/(A+B)*100);$('lb').setAttribute('aria-valuenow',p);$('lb').firstChild.style.width=p+'%'}
-function unlock(){shut=false;$('lo').hidden=true;if(resumed)say('back',9);else if(gate.net)say('start',9);saidAt=0;if(gate.wake)gate.wake.release().catch(()=>{});
+function unlock(){shut=false;$('lo').hidden=true;if(resumed)say('back',9);else if(gate.net)say('start',9);else if(!moves.length)comeLate();saidAt=0;if(gate.wake)gate.wake.release().catch(()=>{});
  // in the Home Screen app, ask the phone not to throw his brain away
  try{if((navigator.standalone||matchMedia('(display-mode: standalone)').matches)&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
  status();if(!over&&!busy&&E.side!==me)botMove()}
@@ -79,14 +87,16 @@ async function askNets(mv=moves.slice()){if(!brain.ready)return null;const W=sec
  const c=W.side,L=W.legal().map(m=>W.uci(m)),sq=x=>{const f=x.charCodeAt(0)-97,r=+x[1]-1;return (c?7-r:r)*8+f};
  const read=s=>{const v=L.map(u=>{const a=sq(u),b=sq(u.slice(2));return u[4]?s[4096+((a&7)*8+(b&7))*4+'qrbn'.indexOf(u[4])]:s[a*64+b]}),m=Math.max(...v),x=v.map(z=>Math.exp(z-m)),q=x.reduce((a,b)=>a+b,0),H={};L.forEach((u,i)=>H[u]=x[i]/q);return H};
  const {m,l}=await brain.ask(t,leelaPlanes(mv,W));if(!m)return null;const M=read(m);return l?{b:read(l),m:M,big:true}:{b:M,m:M,big:false}}
-window.fischer={get ready(){return brain.ready},ask:askNets,lab:()=>({study,MEM,BIGPICK,engine:bg,E,pre,sel,busy,over,preT,drag,LINES,say,me,moves,sfx,recall,newWho,get who(){return who},set who(x){who=x}})};   // for testing
+window.fischer={get ready(){return brain.ready},ask:askNets,lab:()=>({study,MEM,BIGPICK,engine:bg,E,pre,sel,busy,over,preT,drag,LINES,say,me,moves,sfx,recall,newWho,peace,agrees,rhythm,openness,standing,resign,comeLate,GIVEUP,get asked(){return asked},get offered(){return offered},set offered(x){offered=x;status()},get away(){return away},get yours(){return yours},get his(){return his},set yours(x){yours=x},get hint(){return hint},get who(){return who},set who(x){who=x}})};   // for testing
 let bg=null,pageSF=null;
 function local(){if(!pageSF){let raw=null,q=[];const send=c=>q?q.push(c):raw(c),e=makeEng(send);
  const fail=()=>{if(pageSF===e)pageSF=null};
  raw=startSF(s=>e.heard(s),k=>{window.engineKind=k+', in the page';const l=q;q=null;l.forEach(raw);e.ready=true},fail);pageSF=e}return pageSF}
 function dropBg(){try{bg&&bg.w.terminate()}catch(e){}bg=null}
 // while you think, he thinks too (background engine only, 20 seconds at most to spare the battery)
-function ponder(){if(over||!bg||!bg.ready||document.hidden||E.side!==me)return;bg.cancel();bg.search(['position startpos moves '+moves.join(' '),'setoption name MultiPV value 1'],'movetime 20000')}
+function ponder(){if(over||!bg||!bg.ready||document.hidden||E.side!==me)return;bg.cancel();const k=moves.length;
+ bg.search(['position startpos moves '+moves.join(' '),'setoption name MultiPV value 1'],'movetime 20000').then(r=>{const l=r&&r[1][r[1].length-1];if(!l||l[2]<12)return;hint={k,u:r[0],s:-l[1]};   // your best move here, and how he stands after it
+  if(own&&own.k===k-1&&own.b!==own.u){const c=cap(own.top)-cap(hint.s);if(c>=120&&(!his||c>his.c))his={c,k:k-1,u:own.b}}}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&bg&&!busy)bg.cancel()});
 try{
  const src=$('sfs').textContent+';let raw=null,q=[];onmessage=e=>q?q.push(e.data):raw(e.data);raw=startSF(s=>postMessage(s),k=>{const l=q;q=null;l.forEach(raw);postMessage("up "+k)},()=>postMessage("dead"));';

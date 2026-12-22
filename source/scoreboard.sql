@@ -126,11 +126,11 @@ begin
 end$$;
 
 -- ---- what the page may call ----
--- A game has ended. p_side: the visitor's colour. p_how: mate, draw, quit (the visitor gave up) or resign (Fischer did).
+-- A game has ended. p_side: the visitor's colour. p_how: mate, draw, agreed (a draw both wanted), quit (the visitor gave up) or resign (Fischer did).
 create function public.finish_game(p_key uuid,p_game uuid,p_side text,p_how text,p_moves text) returns jsonb language plpgsql volatile security definer set search_path='' as $$
 declare m text[];z record;me int:=case p_side when 'w' then 1 when 'b' then -1 end;res int;n int;w text;ip text;h jsonb;pl score.players;fresh bool:=false;
 begin
-  if p_key is null or p_game is null or me is null or p_moves is null or length(p_moves)>3600 or p_how is null or p_how not in('mate','draw','quit','resign') then return '{"ok":false,"why":"odd"}';end if;
+  if p_key is null or p_game is null or me is null or p_moves is null or length(p_moves)>3600 or p_how is null or p_how not in('mate','draw','agreed','quit','resign') then return '{"ok":false,"why":"odd"}';end if;
   select p.* into pl from score.games g join score.players p on p.no=g.player where g.id=p_game;
   if found then return case when pl.key=p_key then jsonb_build_object('ok',true,'no',pl.no) else '{"ok":false,"why":"odd"}' end;end if;
   -- not too many from one place
@@ -147,6 +147,7 @@ begin
   if z.state is null then return '{"ok":false,"why":"moves"}';end if;
   res:=case when p_how='mate' and z.state='mate' then case when z.turn=me then -1 else 1 end
             when p_how='draw' and z.state in('stalemate','fifty','repeat','bare') then 0
+            when p_how='agreed' and z.state='open' and n>=20 then 0
             when p_how='quit' and z.state='open' and n>=6 then -1
             when p_how='resign' and z.state='open' and n>=24 and z.turn=-me then 1 end;
   if res is null then return '{"ok":false,"why":"end"}';end if;

@@ -26,8 +26,10 @@ async def main():
             if not m0['over'] and m0['m'] and (not m1['m'].startswith(m0['m']) or m0['me']!=m1['me']):bad.append(('reload lost the game',m0,m1))
         elif random.random()<.015:
             await pg.click('#hd');await pg.wait_for_timeout(100)
-            if await pg.evaluate("document.getElementById('gt').textContent==='Giving up?'&&document.getElementById('go').classList.contains('on')"):
-                k=random.random()<.4;quits+=k;await pg.click('#gb' if k else '#gl')
+            if await pg.evaluate("document.getElementById('gt').textContent==='Had enough?'&&document.getElementById('go').classList.contains('on')"):
+                k=random.random();quits+=k<.3;await pg.click('#gb' if k<.3 else '#gd' if k<.7 else '#gl')
+        if random.random()<.03:await pg.evaluate("()=>{const L=fischer.lab();if(!L.over&&!L.busy&&!L.preT&&L.moves.length>5&&L.E.side===L.me)L.offered=true}")
+        if random.random()<.2 and await pg.is_visible('#ad'):await pg.click('#ad')
         x=await pg.evaluate(CHK);sides.add(x['me']);maxp=max(maxp,x['pre']);prem+=x['pre']>0
         if x['saved']!=(0 if x['over'] else x['moves']):x['o'].append('saved %d of %d'%(x['saved'],x['moves']))
         if x['o']:

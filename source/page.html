@@ -29,9 +29,17 @@ main{max-width:560px;margin:0 auto}
 @media (min-width:560px) and (max-height:520px){main{--s:100vh;--s:100dvh;max-width:calc(var(--s) + 560px);display:grid;grid-template-columns:var(--s) minmax(0,1fr);grid-template-rows:auto 1fr}
  #bd{grid-area:1/1/3/2;position:sticky;top:0;width:var(--s);height:var(--s)}#hd{grid-area:1/2}#bar{grid-area:2/2}}
 @font-face{font-family:Oswald;font-weight:500;src:url(data:font/woff2;base64,__FONT__) format('woff2')}
-#hd{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}#hdr{display:block;width:100%;height:auto}
+#hd{position:relative;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}#hdr{display:block;width:100%;height:auto}
 #say{position:absolute;left:27.6%;width:68.4%;top:25.5%;height:64%;display:flex;align-items:center;justify-content:center;text-align:center}
 #sy{font:500 20px/1.42 Oswald,'Arial Narrow',sans-serif;color:#2f302b;text-wrap:balance}
+#sy small{display:block;font-size:.56em;line-height:1.35;color:#6b6c64;margin-top:.2em}
+#bob{position:absolute;left:0;bottom:0;width:21.67%;height:100%;transform-origin:50% 100%;transition:transform .9s cubic-bezier(.3,.7,.3,1),opacity .6s}
+#bob i{display:block;width:100%;height:100%;background:url(__BOB__) 0 0/100% 100%;transform-origin:50% 100%;animation:breathe 4.5s ease-in-out infinite alternate}
+#hd.think #bob{transform:scale(1.09)}#hd.think #bob i{animation-play-state:paused}#hd.gone #bob{transform:translateX(-80%);opacity:0}#hd.wince #bob{animation:wince .5s}
+#hd.chair #bob i{animation:swivel 5.5s ease-in-out infinite alternate}#hd.chair.think #bob i{animation-play-state:paused}
+@keyframes breathe{to{transform:scale(1.014)}}@keyframes swivel{from{transform:perspective(360px) rotateY(-24deg)}to{transform:perspective(360px) rotateY(24deg)}}
+@keyframes wince{25%{transform:scale(1.09) translateX(-3%)}60%{transform:scale(1.09) translateX(2.5%)}}
+.no{background-image:linear-gradient(rgba(224,49,49,.62),rgba(224,49,49,.62))!important}.yes{background-image:linear-gradient(rgba(43,166,196,.68),rgba(43,166,196,.68))!important}
 #say.new{animation:talk .28s ease}@keyframes talk{from{transform:scale(.88);opacity:.2}to{transform:none;opacity:1}}
 #bd{position:relative;width:100%;aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #sq{position:absolute;inset:0;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr)}
@@ -59,10 +67,10 @@ main{max-width:560px;margin:0 auto}
 #go.on{display:flex}
 #go>div{width:min(78%,320px);background:#1b1b1b;border-radius:16px;padding:22px 20px;display:grid;gap:12px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 #go b{font-size:26px;line-height:1.1}#go span{color:#c9c9c9}
-#go button,#ag{min-height:48px;font:inherit;font-size:18px;font-weight:600;border:0;border-radius:10px;background:#ebeddc;color:#1b1b1b;cursor:pointer;padding:0 18px}
-#go #gl{background:#333;color:#f2f2f2;font-weight:400;font-size:16px}
-#go [hidden],#ag[hidden]{display:none}#ag{justify-self:start}
-#go button:focus-visible,#ag:focus-visible{outline:3px solid #6fd0c0;outline-offset:2px}
+#go button,#ag,#ad{min-height:48px;font:inherit;font-size:18px;font-weight:600;border:0;border-radius:10px;background:#ebeddc;color:#1b1b1b;cursor:pointer;padding:0 18px}
+#go #gl,#go #gd{background:#333;color:#f2f2f2;font-weight:400;font-size:16px}
+#go [hidden],#ag[hidden],#ad[hidden]{display:none}#ag,#ad{justify-self:start}
+#go button:focus-visible,#ag:focus-visible,#ad:focus-visible{outline:3px solid #6fd0c0;outline-offset:2px}
 #bar{padding:14px 16px 24px;display:grid;gap:12px}
 #st{font-size:17px;min-height:1.4em}
 #pr button:focus-visible{outline:3px solid #81b64c;outline-offset:2px}
@@ -84,19 +92,20 @@ main{max-width:560px;margin:0 auto}
 #mv b{color:#e8e8e8;font-weight:600}
 </style>
 <main>
-<div id="hd"><img id="hdr" alt="Bobby Fischer avatar" src="__HDR__"><div id="say" role="status"><span id="sy">Resign. You're only delaying the inevitable.</span></div></div>
+<div id="hd"><img id="hdr" alt="Bobby Fischer avatar" src="__HDR__"><div id="bob"><i></i></div><div id="say" role="status"><span id="sy">Resign. You're only delaying the inevitable.</span></div></div>
 <div id="bd">
  <div id="sq"></div>
  <div id="pc"></div>
  <div id="pr" role="dialog" aria-label="Promote to"></div>
- <div id="go" role="dialog" aria-labelledby="gt"><div><b id="gt"></b><span id="gs"></span><button id="gb" type="button">Play again</button><button id="gl" type="button" hidden>Look at the board</button></div></div>
+ <div id="go" role="dialog" aria-labelledby="gt"><div><b id="gt"></b><span id="gs"></span><button id="gb" type="button">Play again</button><button id="gd" type="button" hidden>Offer a draw</button><button id="gl" type="button" hidden>Look at the board</button></div></div>
 </div>
 <div id="bar">
  <div id="st">Your move.</div>
+ <button id="ad" type="button" hidden>Accept the draw</button>
  <button id="ag" type="button" hidden>Play again</button>
  <div id="nt"></div>
  <div id="mv"></div>
- <p id="wy">This game he's the Fischer of <b id="yr"></b>. Had enough? <a id="gu" href="#">Tap Bobby to give up.</a></p>
+ <p id="wy">This game he's the Fischer of <b id="yr"></b>. <span id="yf"></span> Had enough? <a id="gu" href="#">Tap Bobby to give up or offer a draw.</a></p>
  <section id="wl" aria-labelledby="wh" hidden>
   <h2 id="wh">Everyone who's faced Bobby Fischer</h2>
   <div id="wt"><button id="wL" type="button" aria-pressed="true"><b>0</b>lost to him</button><button id="wW" type="button" aria-pressed="false"><b>0</b>beat him</button></div>
@@ -106,7 +115,7 @@ main{max-width:560px;margin:0 auto}
   <button id="wo" type="button" hidden>Show more</button>
   <p id="ws"></p>
  </section>
- <p id="cr">When a game ends, its result and moves go to the scoreboard, without your name (<a href="https://github.com/duckyisc00l/bobby-fischer-bot#the-scoreboard">how that works</a>). What he says is the bot's own chatter, apart from the lines in quotation marks, which are sayings attributed to Fischer. His games are from PGN Mentor. Engine: Stockfish 10 (<a href="https://github.com/niklasf/stockfish.js">github.com/niklasf/stockfish.js</a>) and Maia 1900 (<a href="https://github.com/CSSLab/maia-chess">github.com/CSSLab/maia-chess</a>), both free software under the GPL v3.</p>
+ <p id="cr">When a game ends, its result and moves go to the scoreboard, without your name (<a href="https://github.com/duckyisc00l/bobby-fischer-bot#the-scoreboard">how that works</a>). Lines in quotation marks are Fischer's own words. The rest is the bot, sticking to <a href="https://github.com/duckyisc00l/bobby-fischer-bot#how-he-behaves">what he really did</a>. His games are from PGN Mentor. Engine: Stockfish 10 (<a href="https://github.com/niklasf/stockfish.js">github.com/niklasf/stockfish.js</a>) and Maia 1900 (<a href="https://github.com/CSSLab/maia-chess">github.com/CSSLab/maia-chess</a>), both free software under the GPL v3.</p>
 </div>
 </main>
 <audio id="a0" src="__MIX__" loop playsinline preload="auto"></audio>
@@ -126,7 +135,7 @@ const MEM=new Map(),YEARS=[[],[]];   // YEARS: when he played his games as White
  let gi=-1;for(const g of G){const [opp,yr,res,col,mv]=g.split('|');B.setFen(START);const c=col==='w'?0:1;gi++;YEARS[c].push(+yr);
   for(let i=0;i<mv.length;i+=2){const u=n(mv[i])+n(mv[i+1]);const m=B.quick(u);if(!m)break;
    if(B.side===c){const k=c+':'+B.hash;let e=MEM.get(k);if(!e)MEM.set(k,e={});const uu=B.uci(m),y=+yr;
-    const w=(res==='1'?2:res==='0'?1:.35)*(y>=1970&&y<=1972?3:y>=1962?1.5:1);const x=e[uu]||(e[uu]={w:0,n:0,g:[]});x.w+=w;x.n++;x.g.push([w,opp,yr,gi])}
+    const w=(res==='1'?2:res==='0'?1:.35)*(y>=1970&&y<=1972?3:y>=1962?1.5:1);const x=e[uu]||(e[uu]={w:0,n:0,g:[]});x.w+=w;x.n++;x.g.push([w,opp,yr,gi,res])}
    B.make(m)}}}
 // ---- which Fischer is it this time? ---- Each game he is the Fischer of one year. His first two moves are drawn the way the real one
 // chose them: each as often as he played it around that year. The draws (d) and the years go round evenly, so games in a row differ.
@@ -169,7 +178,7 @@ function draw(anim){
  for(let r=0;r<8;r++)for(let f=0;f<8;f++){const F=me?7-f:f,R=me?r:7-r,s=E.sqOf(F,R),c=b[s];if(!c)continue;
   h+='<div class="p" data-s="'+s+'" style="left:'+f*12.5+'%;top:'+r*12.5+'%;z-index:'+(r+1)+'">'+img(code(c),'pi')+(s===lastTo&&lastBy>=0&&!pm.has(s)?img(lastBy===me?'bad':'good',f===7?'bg edge':'bg'):'')+'</div>'}
  pcEl.innerHTML=h;
- cells.forEach(c=>c.classList.remove('hl','dot','ring','ck','ov','pm'));
+ cells.forEach(c=>c.classList.remove('hl','dot','ring','ck','ov','pm','no','yes'));
  for(const s of [lastFrom,lastTo,sel])if(s>0)cellOf(s).classList.add('hl');
  for(const s of pm)cellOf(s).classList.add('pm');
  for(const t of targets.map(m=>(m>>7)&127).concat(ptg))cellOf(t).classList.add(b[t]?'ring':'dot');
@@ -186,110 +195,134 @@ const SAVE='fischer-game';
 function save(){try{if(over||!moves.length)localStorage.removeItem(SAVE);else localStorage.setItem(SAVE,JSON.stringify({me,moves,who}))}catch(e){}}
 function saved(){try{const d=JSON.parse(localStorage.getItem(SAVE));return d&&Array.isArray(d.moves)&&d.moves.length?d:null}catch(e){return null}}
 const toss=()=>window.fischerSide!==undefined?window.fischerSide:Math.random()<.5?1:0;   // who gets White is pure chance (1: he does)
-function giveUp(){if(shut||over||!moves.length||go.classList.contains('on')||prEl.classList.contains('on'))return;card('Giving up?','Fischer gets the win and a new game starts.','I resign',true,'Keep playing')}
-function card(t,s,b,look,l){asking=!!l;$('gl').textContent=l||'Look at the board';$('gt').textContent=t;$('gs').textContent=s;$('gb').textContent=b;$('gl').hidden=!look;go.classList.add('on')}
-function status(){ending();save();if(over){clearTimeout(endT);tell(!E.legal().length&&E.inCheck()?'mate':'draw');if(pre.length||preT)noPre();endT=setTimeout(()=>{if(over)card(!E.legal().length&&E.inCheck()?(E.side===me?'You lost':'You won!'):'Draw',st.textContent,'Play again',true)},1100)}}
+function giveUp(){if(shut||over||!moves.length||go.classList.contains('on')||prEl.classList.contains('on'))return;card('Had enough?','If you resign, Fischer gets the win.','I resign',true,'Keep playing')}
+function card(t,s,b,look,l){asking=!!l;$('gd').hidden=!l;$('gl').textContent=l||(mistake()?'Go over it with him':'Look at the board');$('gt').textContent=t;$('gs').textContent=s;$('gb').textContent=b;$('gl').hidden=!look;go.classList.add('on')}
+function status(){ending();if(offered&&!over&&E.side===me)st.textContent='Fischer offers you a draw.';mark();save();if(over){clearTimeout(endT);const mated=!E.legal().length&&E.inCheck();ended=mated?(E.side===me?'lost':'won'):'draw';tell(mated?'mate':'draw');if(pre.length||preT)noPre();endT=setTimeout(()=>{if(over)card(!E.legal().length&&E.inCheck()?(E.side===me?'You lost':'You won!'):'Draw',st.textContent,'Play again',true)},1100)}}
 function ending(){
  const lm=E.legal();
- if(!lm.length){over=true;st.textContent=E.inCheck()?(E.side!==me?'Checkmate. You beat Fischer!':'Checkmate. You were only delaying the inevitable.'):'Stalemate. A draw.';return}
+ if(!lm.length){over=true;st.textContent=E.inCheck()?(E.side!==me?'Checkmate. You beat Fischer!':'Checkmate. Fischer shakes your hand.'):'Stalemate. A draw.';return}
  if(E.half>=100){over=true;st.textContent='Draw by the fifty-move rule.';return}
  const hh=E.hh,h=hh[hh.length-1];if(hh.filter(x=>x===h).length>=3){over=true;st.textContent='Draw by repetition.';return}
  const c=E.counts(),ks=Object.keys(c).map(Number),minor=ks.reduce((a,k)=>a+((k&7)!==6?c[k]:0),0);
  if(ks.every(k=>[2,3,6].includes(k&7))&&minor<=1){over=true;st.textContent='Draw. Not enough material.';return}
- st.textContent=shut?'Fischer isn\'t ready yet.':pre.length?(pre.length>1?pre.length+' pre-moves':'Pre-move set')+'. Tap an empty square to undo.':busy?'Fischer is thinking…':E.side===me?(E.inCheck()?'Check. Your move.':(moves.length>me?'':me?'You\'re Black. ':'You\'re White. ')+'Your move.'):'';
+ st.textContent=shut?'Fischer isn\'t ready yet.':pre.length?(pre.length>1?pre.length+' pre-moves':'Pre-move set')+'. Tap an empty square to undo.':away?(E.side===me?(me?'You\'re Black. ':'You\'re White. ')+'Your move. He isn\'t here yet.':'He\'s late. His clock is running.'):busy?(asked?'You offer a draw. He thinks about it…':who.y===1965?'His move is coming by teleprinter…':'Fischer is thinking…'):E.side===me?(E.inCheck()?'Check. Your move.':(moves.length>me?'':me?'You\'re Black. ':'You\'re White. ')+'Your move.'):'';
 }
-// ---- what he says ---- Lines in “quotation marks” are sayings attributed to the real Fischer. The rest is the bot's own chess chatter.
-const LINES={
+// ---- what he says ---- Lines in “quotation marks” are the real Fischer's own words, with the year underneath. The rest is the bot speaking for
+// him, and it sticks to what he really did (the README says where all of it comes from). At the board he was polite, so there is no jeering.
+// A line is a text, or [text, first year, last year, what stands under it]: he only says what the Fischer of that year could have said.
+const ANY=9999,LINES={
  start:["Resign. You're only delaying the inevitable."],
  loading:["One moment. I'm going through my old games."],
- youwhite:["Again? Take White. You'll need it.","You get White this time. It won't help.","Your turn to start. Make it a good one."],
- hewhite:["Again? I'll take White.","White for me this time. Watch closely.","I start. Try to keep up."],
- year:["Today you get the {y} me.","It's {y} again. Good year.","Pretend it's {y}. I do."],
- quit:["Wise choice. Next game.","I did tell you to resign.","Finally. Let's try that again."],
- back:["I haven't touched a thing.","Back for more? Where were we.","You came back. I'm impressed."],
- sicilian:["The Sicilian? That's my defence."],
- e4:["“Best by test.”"],
- d4:["Queen's pawn. Playing it safe, I see."],
- odd:["Interesting. And by interesting I mean bad.","Is that an opening or an accident?","Nobody plays that. There's a reason."],
- book:["I know this one. {opp}, {yr}.","I've had this before, against {opp}.","{yr}. {opp} was sitting where you are."],
- check:["Check.","Check. Better look after your king.","Check. Don't panic yet."],
- tookqueen:["Thank you for the queen.","Your queen. How generous.","No queen? This won't take long."],
- tookrook:["I'll take that rook.","One rook less to worry about."],
- tookpiece:["Thank you. I needed that one.","I'll have that.","You weren't using it anyway."],
- tookpawn:["A pawn is a pawn.","Pawns add up, you know."],
- trade:["An even trade. Suits me.","Fewer pieces, fewer places to hide."],
- blunder:["That's the move I was waiting for.","You'll want that one back.","Are you sure? Too late now.","Oh dear.","Thank you. That saves us both some time.","That's a mistake. A big one."],
- good:["Hm. That was actually good.","“My opponents make good moves too.”","Good move. Can you do it again?"],
- winning:["Resign. You're only delaying the inevitable.","You can stop whenever you like.","This part is just technique.","It's over. You're just being polite."],
- mate:["It's mate. You just haven't seen it yet.","Start counting. It won't take long.","Look for a way out. There isn't one.","Every road ends the same way now."],
- losing:["This isn't over.","Don't celebrate yet.","You still have to win it.","I'm only getting started."],
- castle:["King's safe. Now we can start.","Castled. Your turn to worry."],
- promo:["Another queen. One was enough, really."],
- gotcheck:["A check isn't a plan.","Check? I've seen worse.","Is that all you've got?"],
- lost:["Enjoy it while it lasts.","You can have that one.","I've got more."],
- upromo:["A new queen? Look after this one."],
- ucastle:["Hiding already?","Your king won't be safe there either."],
- premove:["You didn't even wait for me. Bold.","Quick hands. Let's see about the head.","So sure of yourself?"],
- idle:["Take your time. It won't help.","Still there?","I can wait all day."],
- general:["“I don't believe in psychology. I believe in good moves.”","“All that matters on the chessboard is good moves.”","Every move costs you a little.","I've seen this end before. It ends badly.","Watch the whole board, not one corner.","You're thinking too much. Or too little.","Simple moves. That's all it takes."],
- won:["Checkmate. Same time tomorrow?","Checkmate. I did say resign.","Checkmate. Good game. For me."],
- beaten:["Well played. I mean that.","You got me. Don't tell anyone."],
- resign:["I resign. Don't let it go to your head."],
- draw:["A draw. I came here to win.","A draw. I'll remember this one."]};
-const sy=$('sy'),sayBox=$('say'),told=[];let saidAt=0,saidRank=0,book=null,mood=null,idleT=0,yourCap=0,mating=false,met='';
+ youwhite:["You have White this time.","You're White. Your move."],
+ hewhite:["I'm White this time.","White for me. Good."],
+ year:[["I'm thirteen. I just won the US Junior.",1956,1956],["I'm fourteen. I just won the US Open.",1957,1957],["I'm fifteen, and I'm a grandmaster now.",1958,1958],["I'm sixteen, and I'm in the Candidates.",1959,1959],
+  ["Spassky and I just shared first at Mar del Plata.",1960,1960],["I just played all of Bled without losing a game.",1961,1961],["I won Stockholm without losing a game.",1962,1962],["Seven games in Poughkeepsie. Seven wins.",1963,1963],
+  ["Eleven games for the US title. I won all eleven.",1964,1964],["I'm playing Havana from New York. By teleprinter.",1965,1965],["Seventeen games in Havana. Fifteen points.",1966,1966],["That's eight US titles now.",1967,1967],
+  ["Netanya and Vinkovci. I was first in both.",1968,1968],["Eighteen and a half out of 23 at Palma.",1970,1970],["Taimanov, six nothing. Larsen, six nothing.",1971,1971],["I came here to play Spassky.",1972,1972],["It's been twenty years. Let's play.",1992,1992]],
+ hello:[["“Overtaking the great David Bronstein!”",1958,1958,"1958, on his best moment at Portorož"],["“They have nothing on me, those guys.”",1962,1968,"1962, on the other top players"],["“I am the best player in the world.”",1971,1972,"1971, in Chess Digest"],
+  ["“I'm going to crush him!”",1971,1972,"on Spassky, before their match"],["“I'm not afraid of him, he's afraid of me.”",1972,1992,"1972, on Spassky"]],
+ late:[["I couldn't get a taxi.",1962,1962],["There was traffic.",1972,1972]],
+ quit:["Good game.","Thanks for the game.","All right. Another one?"],
+ back:["I've been sitting here the whole time.","I didn't get up.",["“Still, chess is better!”",1962,1968,"1962, after seeing a museum"]],
+ noise:[["“Do you hear a noise?”",1972,1992,"1972, to a friend"],"Could it be a bit quieter?","Quiet, please. I'm thinking."],
+ e4:[["“Best by test.”",0,ANY,"in his book, on opening with e4"]],
+ d4:["Queen's pawn. I hardly ever open that way."],
+ never:["Nobody ever played that against me.","That's new to me."],
+ sicilian:["The Sicilian. I play that myself."],
+ najdorf:["The Najdorf. That's my opening."],
+ caro:[["The Caro-Kann. In '59 they all played that against me.",1959,ANY]],
+ alekhine:[["Alekhine's Defense. I beat Spassky with that.",1972,ANY]],
+ gambit:[["The King's Gambit? I wrote an article to bust that.",1961,ANY]],
+ bookwon:["I beat {opp} from here in {yr}.","I had this against {opp} in {yr}. I won.","{opp}, {yr}. I won that one."],
+ bookdrew:["{opp} got a draw from here in {yr}.","I had this against {opp} in {yr}. We drew."],
+ booklost:["{opp} beat me from here in {yr}.","I had this against {opp} in {yr}. I lost."],
+ tookqueen:["I have your queen.","That's your queen."],
+ tookpiece:["I'll take that."],
+ trade:["I don't mind trading."],
+ blunder:["That's a mistake.","That's not the move.","That helps me."],
+ busted:["You're busted.","That loses.","That's the end of it."],
+ good:["That's a good move.","Good move.","You saw that. Good.","I was hoping you'd miss that."],
+ winning:[["“…when you break his ego. That's where it's at.”",1971,1992,"1971, on the best part of chess"],"It's a matter of technique now.","I'm winning this.","This is won for me."],
+ mate:["It's mate. It's all forced from here.","You can't stop the mate."],
+ losing:["I'm not giving up yet.","This isn't over.",["I'm worse here. I've saved worse.",1970,ANY]],
+ bishop:["My bishop against your knight. I like that.","Bishop against knight. That's my kind of ending."],
+ promo:["I have a new queen."],
+ premove:["That was quick.","You had that ready."],
+ idle:["Take your time. I'm not getting up.","I can sit here for hours.","It's your move."],
+ general:[["“When I was eleven, I just got good.”",0,ANY,"looking back at 1954"],["“Chess is my whole life.”",1971,1972,"1971, in Life magazine"],["“I don't believe in psychology. I believe in good moves.”",1972,1992,"1972, before the Spassky match"]],
+ story:[["They gave me a prize for sacrificing my queen.",1956,1957],["I played two games with Euwe. He used to be world champion.",1957,1957],["I won't play second board behind Reshevsky.",1958,1958],["I learned Russian, so I can read their chess books.",1962,1970],
+  ["Buenos Aires went badly. It happens.",1960,1960],["Reshevsky and I were level after eleven games.",1961,1961],["I have three beds, and a chess table next to each one.",1962,1964],["I own seventeen suits.",1962,1964],["The Russians help each other. I put that in print.",1962,1968],
+  ["I'm giving talks in more than forty cities this year.",1964,1964],["They won't let me go to Cuba. So the moves go by wire.",1965,1965],["I had three out of eight in Santa Monica. I still came second.",1966,1966],["I was leading in Sousse when I walked out.",1967,1968],
+  ["I saw the hall in Lugano and turned around.",1968,1968],["I won the blitz at Herceg Novi. Nineteen out of 22.",1970,1971],["Twenty-two blitz games in New York. I didn't lose one.",1971,1972],["I had my own chair flown in.",1972,1972],["I had them make the squares on the board smaller.",1972,1972],
+  ["No cameras. I can hear them.",1972,1972],["My clock gives you time back after every move. I invented it.",1992,1992]],
+ noearly:["No. It's much too early.","A draw? We've hardly started."],
+ nodraw:["No. Let's play.","No. Play on.",["Petrosian offered me one in '71. I said no, and won.",1971,ANY]],
+ better:["No. I'm better here.","No. I'm playing to win."],
+ again:["You just asked me that."],
+ yesdraw:["All right. A draw.","Yes. It's a draw.",["I said no to Gheorghiu once, and lost. Yes.",1966,ANY]],
+ offer:["Draw?","I'd take a draw here. You?"],
+ won:["Good game.","Good game. Shall we go over it?",["“I just made the moves I thought were best.”",1956,1958,"1956, after his most famous game"],["“…they can't kid themselves that they're so hot.”",1972,1992,"1972, on people he beats"]],
+ beaten:["Congratulations. You played well."],
+ resign:["I resign. Congratulations."],
+ draw:["A draw. Good fight."],
+ wrong:["{at} was the mistake. {better} was the move.","You went wrong with {at}. {better} was better."],
+ mywrong:["I went wrong with {at}. {better} was the move."]};
+const sy=$('sy'),sayBox=$('say'),told=[];let saidAt=0,saidRank=0,book=null,mood=null,idleT=0,yourCap=0,mating=false,met='',liked=false,away=false;   // away: he hasn't come to the board yet
 function fit(){const w=$('hd').clientWidth;let z=.051;do{sy.style.fontSize=w*z+'px';z-=.002}while(z>.024&&(sy.offsetHeight>sayBox.clientHeight||sy.scrollWidth>sayBox.clientWidth))}
+const can=kind=>LINES[kind].map(x=>Array.isArray(x)?x:[x,0,ANY]).filter(x=>who.y>=x[1]&&who.y<=x[2]);
 function say(kind,rank=1,data={}){
- if(Date.now()-saidAt<2200&&rank<saidRank)return;   // let a line be read before a lesser one takes its place
- const all=LINES[kind],fresh=all.filter(x=>!told.includes(x));let pool=fresh;
- if(!fresh.length){if(all.length>1&&rank<9&&!often(.25))return;pool=all.filter(x=>all.length<2||x!==told[told.length-1])}   // rather nothing new than the same old line
- const l=pool[Math.floor(Math.random()*pool.length)];told.push(l);if(told.length>45)told.shift();saidAt=Date.now();saidRank=rank;
- sy.textContent=l.replace(/\{(\w+)\}/g,(_,k)=>data[k]);fit();sayBox.classList.remove('new');sayBox.offsetWidth;sayBox.classList.add('new')}
+ if(away||Date.now()-saidAt<2200&&rank<saidRank)return false;   // let a line be read before a lesser one takes its place
+ const all=can(kind),fresh=all.filter(x=>!told.includes(x[0]));let pool=fresh;if(!all.length)return false;
+ if(!fresh.length){if(all.length>1&&rank<9&&!often(.25)||all.length<2&&rank<3)return false;pool=all.filter(x=>all.length<2||x[0]!==told[told.length-1])}   // rather nothing new than the same old line
+ const l=pool[Math.floor(Math.random()*pool.length)];told.push(l[0]);if(told.length>60)told.shift();saidAt=Date.now();saidRank=rank;
+ sy.textContent=l[0].replace(/\{(\w+)\}/g,(_,k)=>data[k]);if(l[3]){const s=document.createElement('small');s.textContent=l[3];sy.append(s)}
+ fit();sayBox.classList.remove('new');sayBox.offsetWidth;sayBox.classList.add('new');return true}
 const often=p=>Math.random()<p;
+// his bishop against your knight, with nothing else but pawns and perhaps a rook each: the ending he was famous for
+function bishopEnding(){let h='',y='';for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=E.pieceAt(f,r);if(p&&!/[pk]/i.test(p)){if((p===p.toLowerCase())===(me===0))h+=p.toLowerCase();else y+=p.toLowerCase()}}return h.replace('r','')==='b'&&y.replace('r','')==='n'&&h.length===y.length}
 // a move was made: by whom, and what it did (cap: captured piece, 1 pawn to 5 queen)
 function react(by,x,auto){
  clearTimeout(idleT);const n=moves.length,taken=yourCap;yourCap=by===me?x.cap:0;
  if(over){say(E.legal().length||!E.inCheck()?'draw':by===me?'beaten':'won',9);return}
- if(by===me){const u=moves[n-1];
-  if(E.inCheck())say('gotcheck',3);
-  else if(x.prom)say('upromo',3);
-  else if(n===1&&u==='e2e4')say('e4',3);
-  else if(n===1&&u==='d2d4')say('d4',3);
-  else if(n===1&&/^(a2a3|a2a4|f2f3|g2g4|h2h3|h2h4|b1a3|g1h3)$/.test(u))say('odd',3);
-  else if(n===2&&moves[0]==='e2e4'&&u==='c7c5')say('sicilian',3);
-  else if(n===2&&/^(a7a6|a7a5|f7f6|g7g5|h7h6|h7h5|b8a6|g8h6)$/.test(u))say('odd',3);
-  else if(x.castle){if(often(.6))say('ucastle',2)}
-  else if(x.cap>1){if(often(.6))say('lost',2)}
-  else if(auto&&often(.5))say('premove',2);
+ const line=moves.slice(0,n).join(' ');
+ if(by===me){
+  if(line==='e2e4')say('e4',3);
+  else if(line==='d2d4')say('d4',3);
+  else if(line==='e2e4 c7c5')say('sicilian',3);
+  else if(line==='e2e4 c7c6')say('caro',3);
+  else if(line==='e2e4 g8f6')say('alekhine',3);
+  else if(line==='e2e4 e7e5 f2f4')say('gambit',3);
+  else if(line==='e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6')say('najdorf',3);
+  else if(n<3&&!MEM.get(E.side+':'+E.hash))say('never',3);
+  else if(auto&&often(.4))say('premove',2);
   return}
  // from his side: how good it looks for him now, and how much your last move changed that (100 = a pawn)
  const top=mood?mood.top:0,d=mood&&mood.before!==null?top-mood.before:0,old=book;mood=book=null;
- if(n===1&&moves[0]==='e2e4')say('e4',3);
+ if(line==='e2e4')say('e4',3);
  else if(x.prom)say('promo',4);
  else if(top>=2900){if(!mating||often(.3))say('mate',5);mating=true}
- else if(x.cap>1&&taken>=x.cap){if(often(.5))say('trade',2)}
- else if(x.cap===5)say('tookqueen',5);
+ else if(d>=220&&top>=500&&d>=top*.4)say('busted',4);
  else if(d>=220&&top>=80)say('blunder',4);
- else if(E.inCheck())say('check',3);
- else if(x.cap===4)say('tookrook',3);
+ else if(x.cap===5&&taken<5)say('tookqueen',5);
  else if(d<=-90&&top<400)say('good',3);
- else if(top>=600){if(often(.4))say('winning',3)}
- else if(top<=-250){if(often(.4))say('losing',3)}
- else if(x.cap>1){if(often(.7))say('tookpiece',2)}
- else if(x.castle)say('castle',2);
- else if(old&&old.opp!==met&&often(.45)){met=old.opp;say('book',2,old)}
- else if(x.cap===1&&often(.3))say('tookpawn');
- else if(often(.18))say('general');
+ else if(!liked&&bishopEnding())liked=say('bishop',4);
+ else if(top>=600&&often(.4))say('winning',3);
+ else if(top<=-250&&often(.4))say('losing',3);
+ else if(old&&+old.yr<=who.y&&old.opp!==met&&often(.6)){met=old.opp;say(old.res==='1'?'bookwon':old.res==='0'?'bookdrew':'booklost',2,old)}
+ else if(x.cap>1&&taken>=x.cap&&often(.3))say('trade',2);
+ else if(x.cap>1&&taken<x.cap&&often(.5))say('tookpiece',2);
+ else if(n>4&&often(.3))say(often(.6)?'story':'general');
  idleT=setTimeout(()=>{if(!over&&canAct())say('idle')},45000)}
 addEventListener('resize',fit);if(document.fonts)document.fonts.ready.then(fit);fit();
 function play(m,auto,still){
- const by=E.side,fl=m>>17,cp=E.pieceAt(...E.sqFR((m>>7)&127)),x={cap:fl&1?1:cp?1+'pnbrq'.indexOf(cp.toLowerCase()):0,castle:fl&2,prom:(m>>14)&7};sans.push(E.san(m));const u=E.uci(m);E.make(m);moves.push(u);
+ const by=E.side;if(by===me)offered=false;const fl=m>>17,cp=E.pieceAt(...E.sqFR((m>>7)&127)),x={cap:fl&1?1:cp?1+'pnbrq'.indexOf(cp.toLowerCase()):0,castle:fl&2,prom:(m>>14)&7};sans.push(E.san(m));const u=E.uci(m);E.make(m);moves.push(u);
  lastFrom=m&127;lastTo=(m>>7)&127;lastBy=by;regrip(auto);draw(still?0:[lastFrom,lastTo]);status();
  sfx(over?'end':E.inCheck()?'check':x.prom?'promo':x.castle?'castle':x.cap?'take':'move',still?0:.13,by===me?1:.93);react(by,x,auto);
 }
 function reset(list){
  E.setFen(START);moves=[];sans=[];over=false;lastFrom=lastTo=lastBy=-1;sel=-1;targets=[];ptg=[];clearTimeout(preT);preT=0;pre=[];
  for(const u of list||[]){const m=E.fromUci(u);if(!m)break;lastBy=E.side;sans.push(E.san(m));E.make(m);moves.push(u);lastFrom=m&127;lastTo=(m>>7)&127}
- $('yr').textContent=who.y;draw();status();if(!over&&!shut&&E.side!==me)botMove();
+ asked=offered=wasLevel=liked=false;lastAsk=lastOffer=-99;hint=own=yours=his=null;taps=[];$('yr').textContent=who.y;$('yf').textContent=WHO[who.y]||'';mark();draw();status();if(!over&&!shut&&E.side!==me)botMove();
 }
 let maia=null,maiaE=null;
 function human(){try{if(!maia){const d=id=>{const s=atob($(id).textContent),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
@@ -356,11 +389,12 @@ function runPre(){if(over||!pre.length)return;const p=pre[0],m=E.legal().find(x=
  if(!m){noPre();status();return}
  preT=setTimeout(()=>{preT=0;pre.shift();play(m,true,true);if(!over)botMove()},250)}
 let drag=null;
-$('gb').onclick=()=>{go.classList.remove('on');if(asking){asking=false;tell('quit');newGame();say('quit',10)}else if(over)newGame()};
+$('gb').onclick=()=>{go.classList.remove('on');if(asking){asking=false;if(moves.length<6){newGame();say('quit',10)}else giveIn()}else if(over)newGame()};
 $('hd').onclick=giveUp;$('gu').onclick=e=>{e.preventDefault();giveUp()};
-$('gl').onclick=()=>{go.classList.remove('on');if(asking)asking=false;else $('ag').hidden=false};
+$('gl').onclick=()=>{go.classList.remove('on');if(asking)asking=false;else{$('ag').hidden=false;const m=mistake();if(m)goOver(m)}};
+$('gd').onclick=()=>{go.classList.remove('on');asking=false;askDraw()};$('ad').onclick=()=>{if(offered&&!over)agree()};
 $('ag').onclick=()=>newGame();
-function newGame(){clearTimeout(endT);clearTimeout(idleT);drag=null;mood=book=null;yourCap=0;mating=false;told.splice(0,Math.max(0,told.length-10));me=toss();newWho();say(often(.5)?'year':me?'hewhite':'youwhite',9,who);$('ag').hidden=true;reqId++;busy=false;note='';reset([])}
+function newGame(){clearTimeout(endT);clearTimeout(idleT);drag=null;mood=book=null;yourCap=0;mating=false;told.splice(0,Math.max(0,told.length-10));me=toss();newWho();if(!comeLate())often(.45)&&say('hello',9)||say(often(.7)?'year':me?'hewhite':'youwhite',9);$('ag').hidden=true;reqId++;busy=false;note='';reset([])}
 bd.addEventListener('pointerdown',e=>{
  if(e.target.closest('#pr,#go,#lo'))return;const w=waiting();if(drag||!w&&!canAct())return;
  const s=sqAt(e.clientX,e.clientY);if(s<0)return;const mine=isMine(view()[s]);
@@ -425,7 +459,7 @@ function ear(){if(!ctx){const C=window.AudioContext||window.webkitAudioContext;i
  if(ctx.state!=='running')ctx.resume().catch(()=>{})}
 // ---- everyone who has played him ---- When a game ends, its result and moves go to the scoreboard (source/scoreboard.sql). No name goes
 // with them, only a random key that this browser has made up. The scoreboard plays the game through itself, then gives out a player number.
-// tell('mate' | 'draw' | 'quit' | 'resign') reports the game that has just ended, once.
+// tell('mate' | 'draw' | 'agreed' | 'quit' | 'resign') reports the game that has just ended, once.
 const tell=(()=>{
  const URL_=window.fischerWall||(location.hostname==='duckyisc00l.github.io'?'https://heysaklspvammwwdqhmc.supabase.co':''),PUBLIC='sb_publishable_SU7lmbieWyUOpiSip-Nu5Q_He4S_Ru0';
  const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -441,7 +475,7 @@ const tell=(()=>{
   while(Q.length){if(!key){key=uid();put('fischer-key',key)}const {won,...g}=Q[0],a=await ask('finish_game',{p_key:key,...g});
    if(!a||a.why==='busy'){again=setTimeout(flush,Math.min(600,9*3**tries++)*1000);break}
    tries=0;if(a.ok)last=Q[0];Q.shift();put('fischer-results',JSON.stringify(Q))}
-  sending=false;if(last){if(last.p_how!=='draw')list=last.won?'won':'lost';rows=[];load()}}
+  sending=false;if(last){if(last.p_how!=='draw'&&last.p_how!=='agreed')list=last.won?'won':'lost';rows=[];load()}}
  async function load(more){if(!URL_)return;const n=++turn,l=list,d=await ask('scoreboard',{p_key:key,p_list:l,p_after:more&&rows.length?rows[rows.length-1].at:null,p_many:more?20:Math.min(50,Math.max(5,rows.length))});
   if(!d||n!==turn)return;data=d;at=Date.now();rows=more?rows.concat(d.rows):d.rows;show()}
  const N=x=>Number(x).toLocaleString('en-GB'),times=n=>n===1?'once':n===2?'twice':N(n)+' times',some=(n,a,b)=>N(n)+' '+(+n===1?a:b);
@@ -459,6 +493,57 @@ const tell=(()=>{
  // fresh numbers when it comes into view
  if(URL_){load();flush();addEventListener('online',flush);if(window.IntersectionObserver)new IntersectionObserver(e=>{if(e[0].isIntersecting&&Date.now()-at>30000)load()}).observe($('wl'))}
  return how=>{if(!URL_||told===moves||how==='quit'&&moves.length<6)return;told=moves;Q.push({p_game:uid(),p_side:me?'b':'w',p_how:how,p_moves:moves.join(' '),won:how==='resign'||how==='mate'&&E.side!==me});Q=Q.slice(-20);put('fischer-results',JSON.stringify(Q));flush()}})();
+// ---- how he behaves ---- Taken from his real games and from people who saw him play. The README has the numbers and where they come from.
+const WHO={1956:"He's 13, the youngest US Junior champion ever.",1957:"He's 14 and has just won the US Open.",1958:"He's 15 and has just become a grandmaster.",1959:"He's 16 and in his first Candidates tournament.",
+ 1960:"He's 17 and has just shared first place with Spassky at Mar del Plata.",1961:"He's 18 and has just gone through Bled without losing a game.",1962:"He's 19 and has just won the Stockholm Interzonal without losing a game.",1963:"He's 20 and has just won all seven games of the New York State Championship.",
+ 1964:"He's 21 and won the last US Championship with 11 wins out of 11.",1965:"He's 22 and playing a tournament in Havana from New York, by teleprinter.",1966:"He's 23 and has just come second in Santa Monica, half a point behind Spassky.",1967:"He's 24 and has won the US Championship eight times.",
+ 1968:"He's 25 and has just won both Netanya and Vinkovci.",1970:"He's 27 and has just won the Palma Interzonal with 18½ points out of 23.",1971:"He's 28 and has just beaten Taimanov and Larsen 6–0 each.",1972:"He's 29 and playing Spassky for the world title.",1992:"He's 49 and back after 20 years without a serious game."};
+// He thinks longest where the choice is most open (H, the entropy of what the network expects). The real one did too: his clock in Reykjavik,
+// written down move by move by somebody in the hall, follows this line with this much scatter. One of his minutes takes 0.8 seconds here.
+const rhythm=H=>800*Math.min(15,Math.max(0,Math.exp(.35+.79*H+.74*Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.2832*Math.random()))-1));
+// A game that is decided needs no long thinks: nobody timed him there, so this part is a guess
+const sofar=e=>Math.abs(e)>=1000?.2:Math.abs(e)>=400?.4:1;
+const openness=p=>Object.values(p).reduce((s,x)=>x>0?s-x*Math.log(x):s,0);
+// How likely he was to resign at a turn, by how badly he stood (100 = a pawn): from his 91 lost games and what he played on
+const GIVEUP=[[-1500,.45],[-1100,.38],[-800,.17],[-600,.13],[-500,.08],[-400,.06],[-300,.03]];
+// How likely a level game was to be agreed drawn at a turn of his, by move number. He changed: from 1963 on there is not one short draw
+const PEACE=[[[60,.073],[45,.091],[25,.039],[20,.02],[10,.008]],[[60,.117],[45,.089],[35,.049],[30,.038],[25,.025]]];
+const peace=(e,n)=>Math.abs(e)>80?0:((PEACE[who.y<1963?0:1].find(x=>n>=x[0])||[0,0])[1])*(Math.abs(e)<=30?1:.33);
+let asked=false,offered=false,lastAsk=-99,lastOffer=-99,wasLevel=false;   // you have offered a draw; he has; when; was it level at his last turn
+let hint=null,own=null,yours=null,his=null;   // for going over the game afterwards: the best move for you now; his last choice; your worst mistake and his
+// Does he take a draw? Your offer counts as much as eight ordinary turns, and somebody who is losing says yes more readily
+const agrees=e=>moves.length>=20&&often(e<=-150?.95:e<=-80?.6:Math.min(.95,8*peace(e,moves.length/2)));
+const refuse=e=>say(e>80?'better':moves.length<(who.y<1963?20:50)?'noearly':'nodraw',8);
+// how he stands right now: from the thinking he does on your time, or else from his last turn
+function standing(){const g=bg&&bg.cur&&bg.cur.got,l=g&&g[g.length-1];return l&&l[2]>=8?-l[1]:lastEval?lastEval[1]:0}
+function askDraw(){if(over||shut)return;if(moves.length-lastAsk<10){say('again',8);return}
+ lastAsk=moves.length;asked=true;st.textContent='You offer a draw. He thinks about it…';if(busy||preT)return;   // if it is his turn, he answers with his move
+ const id=reqId,n=moves.length;setTimeout(()=>{if(!asked||over||id!==reqId||moves.length!==n)return;asked=false;const e=standing();if(agrees(e))agree();else{refuse(e);status()}},1300+Math.random()*1300)}
+// the game is over without a mate on the board: a draw agreed, or you have resigned
+function stop(how,text,line,title){busy=false;over=true;ended=how;asked=offered=false;reqId++;save();if(pre.length||preT)noPre();if(bg)bg.cancel();note='';pick(-1);draw();mark();st.textContent=text;clearTimeout(idleT);sfx('end');saidAt=0;say(line,9);
+ clearTimeout(endT);endT=setTimeout(()=>card(title,text,'Play again',true),1300)}
+function agree(){tell('agreed');stop('draw','You and Fischer agree a draw.','yesdraw','Draw')}
+function giveIn(){tell('quit');stop('lost','You resign. Fischer shakes your hand.','quit','You lost')}
+// ---- late for the game ---- 15 minutes in Stockholm in 1962, 7 to 17 in Reykjavik in 1972, where it was nearly every day. A minute is half a second here
+let lateT=0;
+function comeLate(){clearTimeout(lateT);away=false;const m=who.y===1962&&often(.5)?15:who.y===1972&&often(.8)?7+Math.random()*10:0;if(m){away=true;sy.textContent='';
+ lateT=setTimeout(()=>{away=false;busy=false;mark();say('late',9);if(!over&&E.side!==me)botMove();else status()},m*500)}mark();return away}
+// what you see of him: leaning in when he thinks, gone when he is late, turning in the chair he had flown to Reykjavik
+function mark(){const c=$('hd').classList;c.toggle('gone',away);c.toggle('think',busy&&!over&&!away);c.toggle('chair',who.y===1972);$('ad').hidden=!(offered&&!over)}
+// noise disturbed him, and he let people know
+let taps=[],leftAt=0,lastNoise=0;
+$('bd').addEventListener('pointerdown',()=>{if(!busy||over||away||shut)return;const t=Date.now();taps=taps.filter(x=>t-x<2500);taps.push(t);if(taps.length>6&&t-lastNoise>45000){taps=[];if(say('noise',6)){lastNoise=t;const c=$('hd').classList;c.remove('wince');$('hd').offsetWidth;c.add('wince')}}});
+// he stayed in his seat for a long time, whatever the other one did
+document.addEventListener('visibilitychange',()=>{if(document.hidden)leftAt=Date.now();else if(leftAt&&Date.now()-leftAt>20000&&moves.length&&!over&&!shut)say('back',6)});
+// ---- going over the game afterwards, as he did for hours in Stockholm ---- the position before the mistake that cost most: red what was played, blue what was better
+const cap=x=>Math.max(-1000,Math.min(1000,x));
+let ended='';   // how the last game went for you: won, lost or draw
+function mistake(){const a=yours&&{...yours,k2:'wrong'},b=his&&{...his,k2:'mywrong'};return !over?null:ended==='lost'?a:ended==='won'?b:a&&b?(a.c>=b.c?a:b):a||b}
+function goOver(b){const W=second();W.setFen(START);for(const u of moves.slice(0,b.k))W.make(W.fromUci(u));const m=W.fromUci(b.u);if(!m)return false;
+ const at=((b.k>>1)+1)+(b.k%2?'…\u00a0':'.\u00a0')+sans[b.k].replace(/[+#]/,''),better=W.san(m).replace(/[+#]/,'');
+ E.setFen(START);for(const u of moves.slice(0,b.k))E.make(E.fromUci(u));lastFrom=lastTo=lastBy=-1;sel=-1;targets=[];draw();const q=u=>[E.sqOf(u.charCodeAt(0)-97,+u[1]-1),E.sqOf(u.charCodeAt(2)-97,+u[3]-1)];
+ for(const s of q(moves[b.k]))cellOf(s).classList.add('no');for(const s of q(b.u))cellOf(s).classList.add('yes');
+ st.textContent=(b.k2==='wrong'?'You':'Fischer')+' played '+at+'. '+better+' was better.';say(b.k2,9,{at,better});return true}
 const au=$('a0');let ctx=null,node=null,useCtx=false,touched=false,timer=0;
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 const playing=()=>useCtx?!!(node&&ctx.state==='running'):!au.paused&&au.currentTime>0;

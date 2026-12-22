@@ -1,6 +1,6 @@
 // ---- everyone who has played him ---- When a game ends, its result and moves go to the scoreboard (source/scoreboard.sql). No name goes
 // with them, only a random key that this browser has made up. The scoreboard plays the game through itself, then gives out a player number.
-// tell('mate' | 'draw' | 'quit' | 'resign') reports the game that has just ended, once.
+// tell('mate' | 'draw' | 'agreed' | 'quit' | 'resign') reports the game that has just ended, once.
 const tell=(()=>{
  const URL_=window.fischerWall||(location.hostname==='duckyisc00l.github.io'?'https://heysaklspvammwwdqhmc.supabase.co':''),PUBLIC='sb_publishable_SU7lmbieWyUOpiSip-Nu5Q_He4S_Ru0';
  const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -16,7 +16,7 @@ const tell=(()=>{
   while(Q.length){if(!key){key=uid();put('fischer-key',key)}const {won,...g}=Q[0],a=await ask('finish_game',{p_key:key,...g});
    if(!a||a.why==='busy'){again=setTimeout(flush,Math.min(600,9*3**tries++)*1000);break}
    tries=0;if(a.ok)last=Q[0];Q.shift();put('fischer-results',JSON.stringify(Q))}
-  sending=false;if(last){if(last.p_how!=='draw')list=last.won?'won':'lost';rows=[];load()}}
+  sending=false;if(last){if(last.p_how!=='draw'&&last.p_how!=='agreed')list=last.won?'won':'lost';rows=[];load()}}
  async function load(more){if(!URL_)return;const n=++turn,l=list,d=await ask('scoreboard',{p_key:key,p_list:l,p_after:more&&rows.length?rows[rows.length-1].at:null,p_many:more?20:Math.min(50,Math.max(5,rows.length))});
   if(!d||n!==turn)return;data=d;at=Date.now();rows=more?rows.concat(d.rows):d.rows;show()}
  const N=x=>Number(x).toLocaleString('en-GB'),times=n=>n===1?'once':n===2?'twice':N(n)+' times',some=(n,a,b)=>N(n)+' '+(+n===1?a:b);

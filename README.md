@@ -10,13 +10,13 @@ A chess bot for your browser that tries to play like Bobby Fischer. Who gets Whi
 2. Otherwise Stockfish 19 looks at the position for about 3 seconds, while two networks say what strong players would do there: a big one from Leela Chess Zero that ChessDS trained further on grandmaster games, and Maia-3.
 3. A picker that has studied all of Fischer's own decisions weighs this up and chooses. It also likes positions that lead back to his real games.
 
-It resigns when it is completely lost. There is no fixed limit on what a move may give up. In tests its moves cost 0.07 of a pawn on average by Stockfish's reckoning, and about 1 in 100 cost more than a pawn.
+There is no fixed limit on what a move may give up. In tests its moves cost 0.07 of a pawn on average by Stockfish's reckoning, and about 1 in 100 cost more than a pawn.
 
 The networks are a 137 MB download, and the board stays shut until all of it has arrived. The browser keeps it, so later visits start within seconds. A broken download carries on where it stopped. If a device can't hold the big network, he plays with Maia-3 alone and the page says so.
 
 You can pre-move while he is thinking, several moves ahead if you like. They are played as soon as he has moved, for as long as they are legal. Tap an empty square to undo them. A pre-moved pawn becomes a queen.
 
-The game you are playing is kept on your device, so you can close or refresh the page and carry on later. Tap Bobby to give up and start a new one.
+The game you are playing is kept on your device, so you can close or refresh the page and carry on later. Tap Bobby to give up or offer a draw.
 
 On a phone you can add the page to your Home Screen, where it opens full screen like an app.
 
@@ -24,7 +24,55 @@ Moves, captures, castling, checks, promotions, pre-moves and the end of the game
 
 At the bottom of the page is everyone who has won or lost against him on the website, since 22 December 2026.
 
-His speech bubble reacts to the game. What he says is the bot's own chatter, apart from the lines in quotation marks, which are sayings attributed to Fischer.
+### How he behaves
+
+Everything besides his moves follows the real Fischer too, as far as that can be looked up or measured. The code is in `source/bobby.js` and `source/talk.js`, and the measuring in `source/behaviour/`.
+
+**What he says.** Lines in quotation marks are his own words, with the year underneath. The rest is written for the bot and sticks to facts from his life and his games. He only says what the Fischer of that year could have said. He doesn't jeer: Alexander Kotov, who watched him in Stockholm in 1962, [found him reserved and never sarcastic](https://www.chess.com/blog/Spektrowski/quotrobert-fischer-as-he-isquot-an-article-by-alexander-kotov) towards the people he played. One line is neither his nor a fact: the greeting on a first visit, which comes from the video this page is modelled on.
+
+**How long he thinks.** In Reykjavik in 1972 a visitor, Lawrence Stevens, [wrote down his clock](https://en.chessbase.com/post/bobby-fischer-in-iceland-45-years-ago-5) after every move of games 3, 4 and 5. That gives 97 timed moves: 3.2 minutes on average, nearly half within a minute, 1 in 14 ten minutes or longer. He thought longest where the big network finds the choice most open (correlation 0.55). The bot follows that line with the same scatter, and one of his minutes takes 0.8 seconds. Games that are already decided go faster, which is a guess.
+
+**When he resigns.** Measured on 91 lost games. The worse it stands, the likelier he gives up at each turn. The bot does the same from move 13 on, once it has been worse than −3 for two turns running:
+
+| Pawns behind | 3 to 4 | 4 to 5 | 5 to 6 | 6 to 8 | 8 to 11 | 11 to 15 | over 15 |
+|---|---|---|---|---|---|---|---|
+| Resigns at a turn | 3% | 6% | 8% | 13% | 17% | 38% | 45% |
+
+**When he takes a draw.** Measured on 241 agreed draws. In a level position, this is how often a game was agreed drawn at a turn of his:
+
+| Move | 10 to 19 | 20 to 24 | 25 to 29 | 30 to 34 | 35 to 44 | 45 to 59 | 60 on |
+|---|---|---|---|---|---|---|---|
+| Up to 1962 | 0.8% | 2.0% | 4.0% | 3.3% | 4.1% | 9.1% | 7.3% |
+| 1963 to 1972 | 0% | 0% | 2.5% | 3.8% | 5.0% | 8.9% | 11.7% |
+
+From 1963 on there is not one agreed draw under 20 moves in these records. Offers that were turned down are not recorded, so the bot has to guess there: an offer of yours counts as much as eight ordinary turns, and it says yes more readily when it is losing. It offers a draw itself half as often as the table says.
+
+**His habits.** In 1972 he is often late, as he was [by 7 minutes](https://www.chess.com/article/view/fischer-spassky-1972-highlights), [12](https://vault.si.com/vault/1972/08/14/how-to-cook-a-russian-goose) and [17](https://content.time.com/time/magazine/article/0,9171,906350,00.html), and he turns in the [swivel chair he had flown in](https://content.time.com/time/magazine/article/0,9171,906194,00.html). In 1962 he sometimes can't get a taxi, and in 1965 his moves come by teleprinter. Tapping about while he thinks disturbs him, because noise did. After the game he goes over it with you, as he did for hours with the people he played (Kotov again): he shows the move that cost you most, and what Stockfish would have played.
+
+**Where the facts come from.** Results and events of each year: [Wikipedia](https://en.wikipedia.org/wiki/Bobby_Fischer), and the game records. His 17 suits, three beds with chess tables, learning Russian and the museum: Kotov. The smaller squares: [TIME](https://content.time.com/time/subscriber/article/0,33009,879162,00.html). The cameras: Sports Illustrated, linked above. Petrosian's draw offer in 1971: [The Province](https://bobby-fischer-1971.blogspot.com/2018/04/fischer-refuses-draw-wins-chess-final.html). The King's Gambit article: [American Chess Quarterly](https://en.wikipedia.org/wiki/American_Chess_Quarterly), 1961.
+
+<details><summary>His own words, and where they are from</summary>
+
+| Words | Said or written | Found at |
+|---|---|---|
+| “I just made the moves I thought were best.” | 1956, to a reporter after the Game of the Century | [Daily Telegraph, reprinted](https://chessdailynews.com/?p=345909) |
+| “Overtaking the great David Bronstein!” | 1958, to journalists in Portorož | [ChessBase](https://en.chessbase.com/post/for-bobby-fischer-s-77th-birthday) |
+| “They have nothing on me, those guys.” | Harper's Magazine, January 1962 | [Wikiquote](https://en.wikiquote.org/wiki/Bobby_Fischer) |
+| “Still, chess is better!” | 1962, in Stockholm (translated from Russian) | Kotov, linked above |
+| “When I was eleven, I just got good.” | About 1954, the interview is not dated | [ChessBase](https://en.chessbase.com/newsroom/post/my-70th-memorable-game) |
+| “Best by test.” | My 60 Memorable Games, 1969 | Wikiquote |
+| “Chess is my whole life.” | Life, 23 July 1971 | [Brad Darrach's article](https://www.chess.com/article/view/mr-fischer-demon-of-the-chess-world) |
+| “…when you break his ego. That's where it's at.” | 1971, to Dick Cavett | [Sheila O'Malley](https://www.sheilaomalley.com/?p=43793) |
+| “I am the best player in the world.” | Chess Digest, 1971 | Wikiquote |
+| “I'm going to crush him!” | About Spassky, to Harry Benson | [Daily Beast](https://www.thedailybeast.com/bobby-fischer-remembered-author-harry-benson-recalls-their-friendship/) |
+| “I'm not afraid of him, he's afraid of me.” | 1972, before the match | Wikiquote |
+| “I don't believe in psychology. I believe in good moves.” | 1972, to the Washington Post | Sheila O'Malley, quoting a book |
+| “…they can't kid themselves that they're so hot.” | CBS, April 1972 | [ChessBase](https://en.chessbase.com/post/bobby-fischer-60-minutes) |
+| “Do you hear a noise?” | 1972, to Larry Evans | [Evans's article](https://www.chess.com/article/view/a-mystery-wrapped-in-an-enigma-1) |
+
+The well-known “I like the moment when I break a man's ego” is not among them, because [he doesn't seem to have said it](https://www.chess.com/blog/SamCopeland/bobby-fischer-breaks-boris-spasskys-ego-best-of-the-70s-fischer-vs-spassky-1972-g6) in those words.
+
+</details>
 
 ### The scoreboard
 
