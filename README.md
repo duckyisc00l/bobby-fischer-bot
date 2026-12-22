@@ -14,6 +14,10 @@ It resigns when it is completely lost. There is no fixed limit on what a move ma
 
 The networks are a 137 MB download, and the board stays shut until all of it has arrived. The browser keeps it, so later visits start within seconds. A broken download carries on where it stopped. If a device can't hold the big network, he plays with Maia-3 alone and the page says so.
 
+You can pre-move while he is thinking, several moves ahead if you like. They are played as soon as he has moved, for as long as they are legal. Tap an empty square to undo them. A pre-moved pawn becomes a queen.
+
+His speech bubble reacts to the game. What he says is the bot's own chatter, apart from the lines in quotation marks, which are sayings attributed to Fischer.
+
 ### How close is it?
 
 How often it picks exactly the move Fischer played, on games it was not taught with and with the game itself taken out of its memory:
@@ -32,6 +36,7 @@ In brackets: the 95% range. The networks never saw any of these games. The secon
 - [Leela BT4, fine-tuned by ChessDS](https://huggingface.co/ChessDS/BT4_FT_ChessDS_Dec_26) (GPL v3 or later), based on BT4-it332 by the [Leela Chess Zero](https://lczero.org/) project. Changed here: squeezed from 736 to 114 MB, see `net/NOTICE.md`
 - [Maia-3 23M](https://github.com/CSSLab/maia3) (GNU AGPL v3, see `net/LICENSE`): weights converted to 8 bits
 - [Maia 1900](https://github.com/CSSLab/maia-chess) (GPL v3), changed here: retrained on grandmaster games, then on Fischer's
+- The lettering in the speech bubble is [Oswald](https://github.com/googlefonts/OswaldFont) (SIL Open Font License, see `source/font/OFL.txt`)
 - Game records from [PGN Mentor](https://www.pgnmentor.com/)
 
 The rest of the code is under the GNU GPL v3 (see `LICENSE`), and its source is in `source/`. The licence does not cover the picture, board and piece images or music, which belong to their owners. This is a fan project and is not connected with Bobby Fischer's estate.

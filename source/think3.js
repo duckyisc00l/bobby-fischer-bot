@@ -3,15 +3,15 @@ let losing=0,lastEval=null,W2=null;const second=()=>W2||(W2=makeEngine());   // 
 function botMove(){
  if(over)return;busy=true;status();
  const id=++reqId,t0=Date.now(),key=moves.join(' '),ply=moves.length;let got=false;const live=()=>!got&&id===reqId;
- const done=(u,nt,least)=>{if(!live())return;got=true;setTimeout(()=>{if(id!==reqId)return;busy=false;note=nt||'';play(E.fromUci(u)||E.legal()[0]);ponder()},Math.max(0,(least||300)-(Date.now()-t0)))};
+ const done=(u,nt,least)=>{if(!live())return;got=true;setTimeout(()=>{if(id!==reqId)return;busy=false;note=nt||'';play(E.fromUci(u)||E.legal()[0],true);runPre();if(!preT)ponder()},Math.max(0,(least||300)-(Date.now()-t0)))};
  const bk=recall();
  if(bk){const g=bk[1].g.slice().sort((a,b)=>b[0]-a[0])[0];
-  done(bk[0],'Real Fischer move: he played this against '+g[1]+' in '+g[2]+(bk[1].n>1?' ('+bk[1].n+' games)':'')+'.');return}
+  book={opp:g[1],yr:g[2]};done(bk[0],'Real Fischer move: he played this against '+g[1]+' in '+g[2]+(bk[1].n>1?' ('+bk[1].n+' games)':'')+'.');return}
  const legal=E.legal(),pos='position startpos moves '+key;if(legal.length===1){done(E.uci(legal[0]),'',500);return}
  const backup=()=>{if(!live())return;let u='';try{const W=makeEngine();W.setFen(START);for(const x of moves)W.make(W.fromUci(x));u=W.think(500).uci}catch(e){}done(u)};
  const lost=top=>{losing=top<=-700&&ply>=20?losing+1:0;if(losing>=3){got=true;resign();return true}};
  const full=async(e,views)=>{e.cancel();const R=await study(e,views,moves.slice(),lastEval&&lastEval[0]===ply-2?lastEval[1]:null,live);if(!live()||R===null)return;if(R===0){quick(e,1100,600);return}
-  if(lost(R.top))return;lastEval=[ply,R.top];const u=R.pick();window.fischer.last={S:R.S,P:R.P,u,ms:Date.now()-t0};
+  if(lost(R.top))return;mood={top:R.top,before:lastEval&&lastEval[0]===ply-2?lastEval[1]:null};lastEval=[ply,R.top];const u=R.pick();window.fischer.last={S:R.S,P:R.P,u,ms:Date.now()-t0};
   // obvious moves come quickly, hard ones take him longer
   const sure=R.P.b[u]||0;done(u,'',sure>.85?900:sure>.5?1900:2800)};
  // The shorter way, for when no network answers or the engine has to run inside the page
@@ -40,7 +40,7 @@ async function study(e,views,mv,before,live){const W=second();W.setFen(START);fo
 // last word on every move: [score, depth, score one step earlier]
 function lastOf(L){const o={};for(const x of L){const q=o[x[0]];if(!q)o[x[0]]=[x[1],x[2],x[1]];else if(x[2]>q[1])o[x[0]]=[x[1],x[2],q[0]];else q[0]=x[1]}return o}
 function pickFischer(W,S,P,M,style,mv,seen,steer){const [C,X]=rows4(W,S,P,style,mv,seen,steer),t=treeScore(M.trees,X);let bi=0,bs=-1e9;X.forEach((x,i)=>{let s=0;M.li.forEach((k,j)=>s+=M.w[j]*x[k]);s=s*M.a+t[i]*M.b;if(s>bs){bs=s;bi=i}});return C[bi]}
-function resign(){busy=false;over=true;losing=0;if(bg)bg.cancel();note='';$('nt').textContent='';st.textContent='Fischer resigns. You beat him!';clearTimeout(endT);endT=setTimeout(()=>card('You won!','Fischer resigns.','Play again',true),900)}
+function resign(){busy=false;over=true;losing=0;if(pre.length||preT)noPre();if(bg)bg.cancel();note='';$('nt').textContent='';st.textContent='Fischer resigns. You beat him!';clearTimeout(idleT);say('resign',9);clearTimeout(endT);endT=setTimeout(()=>card('You won!','Fischer resigns.','Play again',true),900)}
 // how many of Fischer's real positions could come up after this move
 function steer(m,W=E){let n=0;W.make(m);for(const r of W.legal()){W.make(r);const e=MEM.get(W.side+':'+W.hash);if(e)for(const u in e)n+=e[u].n;W.unmake()}W.unmake();return n}
 // one engine, one search at a time. An answer: [best move, [[move, score, depth], ...] as they came]
@@ -59,10 +59,10 @@ function gate(b){if(!shut)return;const l=b.loading,A=__MB_SMALL__,B=__MB_BIG__;
  if(b.ready==='both'||b.lost==='device'){if(b.lost)$('ld').textContent='This device can\'t hold Fischer\'s full brain, so he plays with a smaller one.';unlock();return}
  if(b.lost){$('lt').textContent='Connection lost';$('ls').textContent='Trying again…';clearTimeout(gate.t);gate.n=(gate.n||0)+1;gate.t=setTimeout(b.again,Math.min(30,3*gate.n)*1000);gate.again=()=>{clearTimeout(gate.t);gate.again=null;b.again()};return}
  if(!l)return;gate.again=null;let mb=l.name==='maia'?A*l.p/100:A+B*l.p/100;if(l.stored||mb>(gate.top||0)-13)mb=Math.max(mb,gate.top||0);gate.top=mb;   // reading back what is already here is no step back
- if(!l.stored){gate.net=1;gate.n=0}
+ if(!l.stored){if(!gate.net)say('loading',5);gate.net=1;gate.n=0}
  $('lt').textContent=gate.net?'Loading Fischer\'s brain':'Waking Fischer up';$('lm').textContent=gate.net?Math.round(mb)+' of '+Math.round(A+B)+' MB':'';$('ls').textContent=gate.net?'Only the first time. Wi-Fi is best.':'';
  const p=Math.round(mb/(A+B)*100);$('lb').setAttribute('aria-valuenow',p);$('lb').firstChild.style.width=p+'%'}
-function unlock(){shut=false;$('lo').hidden=true;if(gate.wake)gate.wake.release().catch(()=>{});status()}
+function unlock(){shut=false;$('lo').hidden=true;if(gate.net){say('start',9);saidAt=0}if(gate.wake)gate.wake.release().catch(()=>{});status()}
 // a phone that locks itself would interrupt the download, so keep the screen on until it is done
 function awake(){if(shut&&!document.hidden&&navigator.wakeLock)navigator.wakeLock.request('screen').then(x=>{gate.wake=x;if(!shut)x.release()}).catch(()=>{})}
 if(shut)awake();else unlock();
@@ -75,7 +75,7 @@ async function askNets(mv=moves.slice()){if(!brain.ready)return null;const W=sec
  const c=W.side,L=W.legal().map(m=>W.uci(m)),sq=x=>{const f=x.charCodeAt(0)-97,r=+x[1]-1;return (c?7-r:r)*8+f};
  const read=s=>{const v=L.map(u=>{const a=sq(u),b=sq(u.slice(2));return u[4]?s[4096+((a&7)*8+(b&7))*4+'qrbn'.indexOf(u[4])]:s[a*64+b]}),m=Math.max(...v),x=v.map(z=>Math.exp(z-m)),q=x.reduce((a,b)=>a+b,0),H={};L.forEach((u,i)=>H[u]=x[i]/q);return H};
  const {m,l}=await brain.ask(t,leelaPlanes(mv,W));if(!m)return null;const M=read(m);return l?{b:read(l),m:M,big:true}:{b:M,m:M,big:false}}
-window.fischer={get ready(){return brain.ready},ask:askNets,lab:()=>({study,MEM,BIGPICK,engine:bg})};   // for testing
+window.fischer={get ready(){return brain.ready},ask:askNets,lab:()=>({study,MEM,BIGPICK,engine:bg,E,pre,sel,busy,over,preT,drag,LINES,say})};   // for testing
 let bg=null,pageSF=null;
 function local(){if(!pageSF){let raw=null,q=[];const send=c=>q?q.push(c):raw(c),e=makeEng(send);
  const fail=()=>{if(pageSF===e)pageSF=null};

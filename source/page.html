@@ -16,12 +16,18 @@ body{font:16px/1.4 -apple-system,"Helvetica Neue",Arial,sans-serif;overflow-x:cl
 <body>
 <style>
 main{max-width:560px;margin:0 auto}
-#hdr{display:block;width:100%;height:auto}
+@font-face{font-family:Oswald;font-weight:500;src:url(data:font/woff2;base64,__FONT__) format('woff2')}
+#hd{position:relative}#hdr{display:block;width:100%;height:auto}
+#say{position:absolute;left:27.6%;width:68.4%;top:25.5%;height:64%;display:flex;align-items:center;justify-content:center;text-align:center}
+#sy{font:500 20px/1.42 Oswald,'Arial Narrow',sans-serif;color:#2f302b;text-wrap:balance}
+#say.new{animation:talk .28s ease}@keyframes talk{from{transform:scale(.88);opacity:.2}to{transform:none;opacity:1}}
 #bd{position:relative;width:100%;aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #sq{position:absolute;inset:0;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr)}
 #sq div{position:relative}
 .l{background:var(--lt)}.d{background:var(--dk)}
 .l.hl{background:#f5f682}.d.hl{background:#b9ca43}
+.l.pm{background:#f0958a}.d.pm{background:#cb6452}
+.p img.edge{left:auto!important;right:0}
 .ck{background-image:radial-gradient(circle,#ff2a1a 0,rgba(255,42,26,.65) 38%,transparent 72%)!important}
 .dot::before{content:"";position:absolute;left:35%;top:35%;width:30%;height:30%;border-radius:50%;background:rgba(0,0,0,.14);z-index:60}
 .ring::before{content:"";position:absolute;inset:0;border-radius:50%;border:6px solid rgba(0,0,0,.14);z-index:60}
@@ -53,7 +59,7 @@ main{max-width:560px;margin:0 auto}
 #mv b{color:#e8e8e8;font-weight:600}
 </style>
 <main>
-<img id="hdr" alt="Bobby Fischer avatar saying: Resign. You're only delaying the inevitable." src="__HDR__">
+<div id="hd"><img id="hdr" alt="Bobby Fischer avatar" src="__HDR__"><div id="say" role="status"><span id="sy">Resign. You're only delaying the inevitable.</span></div></div>
 <div id="bd">
  <div id="sq"></div>
  <div id="pc"></div>
@@ -65,7 +71,7 @@ main{max-width:560px;margin:0 auto}
  <button id="ag" type="button" hidden>Play again</button>
  <div id="nt"></div>
  <div id="mv"></div>
- <p id="cr">Fischer's games from PGN Mentor. Engine: Stockfish 10 (<a href="https://github.com/niklasf/stockfish.js">github.com/niklasf/stockfish.js</a>) and Maia 1900 (<a href="https://github.com/CSSLab/maia-chess">github.com/CSSLab/maia-chess</a>), both free software under the GPL v3.</p>
+ <p id="cr">What he says is the bot's own chatter, apart from the lines in quotation marks, which are sayings attributed to Fischer. His games are from PGN Mentor. Engine: Stockfish 10 (<a href="https://github.com/niklasf/stockfish.js">github.com/niklasf/stockfish.js</a>) and Maia 1900 (<a href="https://github.com/CSSLab/maia-chess">github.com/CSSLab/maia-chess</a>), both free software under the GPL v3.</p>
 </div>
 </main>
 <audio id="a0" src="__MIX__" loop playsinline preload="auto"></audio>
@@ -91,6 +97,7 @@ function recall(){const e=MEM.get(E.side+':'+E.hash);if(!e)return null;
  const l=Object.keys(e).filter(u=>E.fromUci(u)).map(u=>[u,e[u]]);if(!l.length)return null;
  let t=Math.random()*l.reduce((a,x)=>a+x[1].w,0);for(const x of l){t-=x[1].w;if(t<=0)return x}return l[0]}
 const E=makeEngine();
+let pre=[],ptg=[],preT=0;   // pre-moves [{from,to}], where the selected piece could be pre-moved to, timer of the one about to be played
 let moves=[],sans=[],sel=-1,targets=[],busy=false,over=false,lastFrom=-1,lastTo=-1,lastBy=-1,worker=null,reqId=0,me=0,note='';
 const $=id=>document.getElementById(id);
 const sqEl=$('sq'),pcEl=$('pc'),prEl=$('pr'),st=$('st'),bd=$('bd');
@@ -100,22 +107,31 @@ function img(k,cls){const s=SPR[k];return '<img alt="" class="'+(cls||'')+'" src
 function code(ch){return (ch===ch.toLowerCase()?'b':'w')+ch.toLowerCase()}
 const vx=f=>me?7-f:f,vy=r=>me?r:7-r;
 function cellOf(s){const [f,r]=E.sqFR(s);return cells[vy(r)*8+vx(f)]}
+function isMine(c){return !!c&&(c===c.toUpperCase())===(me===0)}
+// the board as you see it: the real one with your pre-moves already made
+function view(){const b={};for(let r=0;r<8;r++)for(let f=0;f<8;f++){const c=E.pieceAt(f,r);if(c)b[E.sqOf(f,r)]=c}
+ for(const p of pre){const c=b[p.from];if(!isMine(c))continue;const [f1,r1]=E.sqFR(p.from),[f2,r2]=E.sqFR(p.to),k=c.toLowerCase();delete b[p.from];b[p.to]=k==='p'&&r2===(me?0:7)?(me?'q':'Q'):c;
+  if(k==='k'&&f1===4&&Math.abs(f2-f1)===2){const x=E.sqOf(f2>f1?7:0,r1);if(isMine(b[x])){b[E.sqOf(f2>f1?5:3,r1)]=b[x];delete b[x]}}}
+ return b}
 function draw(anim){
- let h='';
- for(let r=0;r<8;r++)for(let f=0;f<8;f++){const F=me?7-f:f,R=me?r:7-r,c=E.pieceAt(F,R);if(!c)continue;const s=E.sqOf(F,R);
-  h+='<div class="p" data-s="'+s+'" style="left:'+f*12.5+'%;top:'+r*12.5+'%;z-index:'+(r+1)+'">'+img(code(c),'pi')+(s===lastTo&&lastBy>=0?img(lastBy===me?'bad':'good','bg'):'')+'</div>'}
+ const b=view(),pm=new Set(pre.flatMap(p=>[p.from,p.to]));let h='';
+ for(let r=0;r<8;r++)for(let f=0;f<8;f++){const F=me?7-f:f,R=me?r:7-r,s=E.sqOf(F,R),c=b[s];if(!c)continue;
+  h+='<div class="p" data-s="'+s+'" style="left:'+f*12.5+'%;top:'+r*12.5+'%;z-index:'+(r+1)+'">'+img(code(c),'pi')+(s===lastTo&&lastBy>=0&&!pm.has(s)?img(lastBy===me?'bad':'good',f===7?'bg edge':'bg'):'')+'</div>'}
  pcEl.innerHTML=h;
- cells.forEach(c=>c.classList.remove('hl','dot','ring','ck','ov'));
+ cells.forEach(c=>c.classList.remove('hl','dot','ring','ck','ov','pm'));
  for(const s of [lastFrom,lastTo,sel])if(s>0)cellOf(s).classList.add('hl');
- for(const m of targets){const t=(m>>7)&127;const [f,r]=E.sqFR(t);cellOf(t).classList.add(E.pieceAt(f,r)?'ring':'dot')}
- if(E.inCheck())cellOf(E.kingSq()[E.side]).classList.add('ck');
- if(anim){const [from,to]=anim;const el=pcEl.querySelector('[data-s="'+to+'"]');if(el){const [f1,r1]=E.sqFR(from),[f2,r2]=E.sqFR(to);
+ for(const s of pm)cellOf(s).classList.add('pm');
+ for(const t of targets.map(m=>(m>>7)&127).concat(ptg))cellOf(t).classList.add(b[t]?'ring':'dot');
+ if(E.inCheck()&&!pre.length)cellOf(E.kingSq()[E.side]).classList.add('ck');
+ if(anim&&!pm.has(anim[1])){const [from,to]=anim;const el=pcEl.querySelector('[data-s="'+to+'"]');if(el){const [f1,r1]=E.sqFR(from),[f2,r2]=E.sqFR(to);
   el.style.transition='none';el.style.transform='translate('+(vx(f1)-vx(f2))*100+'%,'+(vy(r1)-vy(r2))*100+'%)';el.style.zIndex=99;el.offsetWidth;el.style.transition='';el.style.transform=''}}
+ // the piece in your hand stays there when the board is drawn again
+ if(drag){drag.hover=-1;const el=drag.el=pcEl.querySelector('[data-s="'+drag.s+'"]');if(el&&drag.moved){el.classList.add('drag');el.style.transform=drag.tr}}
  $('nt').textContent=note;$('mv').innerHTML=sans.map((m,i)=>(i%2===0?'<b>'+(i/2+1)+'.</b> ':'')+m.replace(/[<>&]/g,'')).join(' ');
 }
 const go=$('go');let endT=0;
 function card(t,s,b,look){$('gt').textContent=t;$('gs').textContent=s;$('gb').textContent=b;$('gl').hidden=!look;go.classList.add('on')}
-function status(){ending();if(over){clearTimeout(endT);endT=setTimeout(()=>{if(over)card(!E.legal().length&&E.inCheck()?(E.side===me?'You lost':'You won!'):'Draw',st.textContent,'Play again',true)},1100)}}
+function status(){ending();if(over){clearTimeout(endT);if(pre.length||preT)noPre();endT=setTimeout(()=>{if(over)card(!E.legal().length&&E.inCheck()?(E.side===me?'You lost':'You won!'):'Draw',st.textContent,'Play again',true)},1100)}}
 function ending(){
  const lm=E.legal();
  if(!lm.length){over=true;st.textContent=E.inCheck()?(E.side!==me?'Checkmate. You beat Fischer!':'Checkmate. You were only delaying the inevitable.'):'Stalemate. A draw.';return}
@@ -123,14 +139,89 @@ function ending(){
  const hh=E.hh,h=hh[hh.length-1];if(hh.filter(x=>x===h).length>=3){over=true;st.textContent='Draw by repetition.';return}
  const c=E.counts(),ks=Object.keys(c).map(Number),minor=ks.reduce((a,k)=>a+((k&7)!==6?c[k]:0),0);
  if(ks.every(k=>[2,3,6].includes(k&7))&&minor<=1){over=true;st.textContent='Draw. Not enough material.';return}
- st.textContent=busy?'Fischer is thinking…':E.side===me?(E.inCheck()?'Check. Your move.':'Your move.'):'';
+ st.textContent=shut?'Fischer isn\'t ready yet.':pre.length?(pre.length>1?pre.length+' pre-moves':'Pre-move set')+'. Tap an empty square to undo.':busy?'Fischer is thinking…':E.side===me?(E.inCheck()?'Check. Your move.':'Your move.'):'';
 }
-function play(m){
- const by=E.side;sans.push(E.san(m));const u=E.uci(m);E.make(m);moves.push(u);
- lastFrom=m&127;lastTo=(m>>7)&127;lastBy=by;sel=-1;targets=[];draw([lastFrom,lastTo]);status();
+// ---- what he says ---- Lines in “quotation marks” are sayings attributed to the real Fischer. The rest is the bot's own chess chatter.
+const LINES={
+ start:["Resign. You're only delaying the inevitable."],
+ loading:["One moment. I'm going through my old games."],
+ again:["Again? All right. Sit down.","Another one? You don't give up easily.","Fine. One more lesson."],
+ e4:["“Best by test.”"],
+ d4:["Queen's pawn. Playing it safe, I see."],
+ odd:["Interesting. And by interesting I mean bad.","Is that an opening or an accident?","Nobody plays that. There's a reason."],
+ book:["I know this one. {opp}, {yr}.","I've had this before, against {opp}.","{yr}. {opp} was sitting where you are."],
+ check:["Check.","Check. Better look after your king.","Check. Don't panic yet."],
+ tookqueen:["Thank you for the queen.","Your queen. How generous.","No queen? This won't take long."],
+ tookrook:["I'll take that rook.","One rook less to worry about."],
+ tookpiece:["Thank you. I needed that one.","I'll have that.","You weren't using it anyway."],
+ tookpawn:["A pawn is a pawn.","Pawns add up, you know."],
+ trade:["An even trade. Suits me.","Fewer pieces, fewer places to hide."],
+ blunder:["That's the move I was waiting for.","You'll want that one back.","Are you sure? Too late now.","Oh dear.","Thank you. That saves us both some time.","That's a mistake. A big one."],
+ good:["Hm. That was actually good.","“My opponents make good moves too.”","Good move. Can you do it again?"],
+ winning:["Resign. You're only delaying the inevitable.","You can stop whenever you like.","This part is just technique.","It's over. You're just being polite."],
+ mate:["It's mate. You just haven't seen it yet.","Start counting. It won't take long.","Look for a way out. There isn't one.","Every road ends the same way now."],
+ losing:["This isn't over.","Don't celebrate yet.","You still have to win it.","I'm only getting started."],
+ castle:["King's safe. Now we can start.","Castled. Your turn to worry."],
+ promo:["Another queen. One was enough, really."],
+ gotcheck:["A check isn't a plan.","Check? I've seen worse.","Is that all you've got?"],
+ lost:["Enjoy it while it lasts.","You can have that one.","I've got more."],
+ upromo:["A new queen? Look after this one."],
+ ucastle:["Hiding already?","Your king won't be safe there either."],
+ premove:["You didn't even wait for me. Bold.","Quick hands. Let's see about the head.","So sure of yourself?"],
+ idle:["Take your time. It won't help.","Still there?","I can wait all day."],
+ general:["“I don't believe in psychology. I believe in good moves.”","“All that matters on the chessboard is good moves.”","Every move costs you a little.","I've seen this end before. It ends badly.","Watch the whole board, not one corner.","You're thinking too much. Or too little.","Simple moves. That's all it takes."],
+ won:["Checkmate. Same time tomorrow?","Checkmate. I did say resign.","Checkmate. Good game. For me."],
+ beaten:["Well played. I mean that.","You got me. Don't tell anyone."],
+ resign:["I resign. Don't let it go to your head."],
+ draw:["A draw. I came here to win.","A draw. I'll remember this one."]};
+const sy=$('sy'),sayBox=$('say'),told=[];let saidAt=0,saidRank=0,book=null,mood=null,idleT=0,yourCap=0,mating=false,met='';
+function fit(){const w=$('hd').clientWidth;let z=.051;do{sy.style.fontSize=w*z+'px';z-=.002}while(z>.024&&(sy.offsetHeight>sayBox.clientHeight||sy.scrollWidth>sayBox.clientWidth))}
+function say(kind,rank=1,data={}){
+ if(Date.now()-saidAt<2200&&rank<saidRank)return;   // let a line be read before a lesser one takes its place
+ const all=LINES[kind],fresh=all.filter(x=>!told.includes(x));let pool=fresh;
+ if(!fresh.length){if(all.length>1&&rank<9&&!often(.25))return;pool=all.filter(x=>all.length<2||x!==told[told.length-1])}   // rather nothing new than the same old line
+ const l=pool[Math.floor(Math.random()*pool.length)];told.push(l);if(told.length>45)told.shift();saidAt=Date.now();saidRank=rank;
+ sy.textContent=l.replace(/\{(\w+)\}/g,(_,k)=>data[k]);fit();sayBox.classList.remove('new');sayBox.offsetWidth;sayBox.classList.add('new')}
+const often=p=>Math.random()<p;
+// a move was made: by whom, and what it did (cap: captured piece, 1 pawn to 5 queen)
+function react(by,x,auto){
+ clearTimeout(idleT);const n=moves.length,taken=yourCap;yourCap=by===me?x.cap:0;
+ if(over){say(E.legal().length||!E.inCheck()?'draw':by===me?'beaten':'won',9);return}
+ if(by===me){const u=moves[n-1];
+  if(E.inCheck())say('gotcheck',3);
+  else if(x.prom)say('upromo',3);
+  else if(n===1&&u==='e2e4')say('e4',3);
+  else if(n===1&&u==='d2d4')say('d4',3);
+  else if(n===1&&/^(a2a3|a2a4|f2f3|g2g4|h2h3|h2h4|b1a3|g1h3)$/.test(u))say('odd',3);
+  else if(x.castle){if(often(.6))say('ucastle',2)}
+  else if(x.cap>1){if(often(.6))say('lost',2)}
+  else if(auto&&often(.5))say('premove',2);
+  return}
+ // from his side: how good it looks for him now, and how much your last move changed that (100 = a pawn)
+ const top=mood?mood.top:0,d=mood&&mood.before!==null?top-mood.before:0,old=book;mood=book=null;
+ if(x.prom)say('promo',4);
+ else if(top>=2900){if(!mating||often(.3))say('mate',5);mating=true}
+ else if(x.cap>1&&taken>=x.cap){if(often(.5))say('trade',2)}
+ else if(x.cap===5)say('tookqueen',5);
+ else if(d>=220&&top>=80)say('blunder',4);
+ else if(E.inCheck())say('check',3);
+ else if(x.cap===4)say('tookrook',3);
+ else if(d<=-90&&top<400)say('good',3);
+ else if(top>=600){if(often(.4))say('winning',3)}
+ else if(top<=-250){if(often(.4))say('losing',3)}
+ else if(x.cap>1){if(often(.7))say('tookpiece',2)}
+ else if(x.castle)say('castle',2);
+ else if(old&&old.opp!==met&&often(.45)){met=old.opp;say('book',2,old)}
+ else if(x.cap===1&&often(.3))say('tookpawn');
+ else if(often(.18))say('general');
+ idleT=setTimeout(()=>{if(!over&&canAct())say('idle')},45000)}
+addEventListener('resize',fit);if(document.fonts)document.fonts.ready.then(fit);fit();
+function play(m,auto,still){
+ const by=E.side,fl=m>>17,cp=E.pieceAt(...E.sqFR((m>>7)&127)),x={cap:fl&1?1:cp?1+'pnbrq'.indexOf(cp.toLowerCase()):0,castle:fl&2,prom:(m>>14)&7};sans.push(E.san(m));const u=E.uci(m);E.make(m);moves.push(u);
+ lastFrom=m&127;lastTo=(m>>7)&127;lastBy=by;regrip(auto);draw(still?0:[lastFrom,lastTo]);status();react(by,x,auto);
 }
 function reset(list){
- E.setFen(START);moves=[];sans=[];over=false;lastFrom=lastTo=lastBy=-1;sel=-1;targets=[];
+ E.setFen(START);moves=[];sans=[];over=false;lastFrom=lastTo=lastBy=-1;sel=-1;targets=[];ptg=[];clearTimeout(preT);preT=0;pre=[];
  for(const u of list||[]){const m=E.fromUci(u);if(!m)break;lastBy=E.side;sans.push(E.san(m));E.make(m);moves.push(u);lastFrom=m&127;lastTo=(m>>7)&127}
  draw();status();if(!over&&E.side!==me)botMove();
 }
@@ -179,39 +270,56 @@ setTimeout(()=>{if(!(bg&&bg.ready))try{local()}catch(e){}},1800);
 // input: tap or drag
 function sqAt(x,y){const r=sqEl.getBoundingClientRect();const f=Math.floor((x-r.left)/r.width*8),row=Math.floor((y-r.top)/r.height*8);
  return f<0||f>7||row<0||row>7?-1:me?E.sqOf(7-f,row):E.sqOf(f,7-row)}
-function canAct(){return !busy&&!over&&E.side===me&&!prEl.classList.contains('on')}
+function canAct(){return !shut&&!busy&&!preT&&!pre.length&&!over&&E.side===me&&!prEl.classList.contains('on')}
 function tryMove(s){const tm=targets.filter(m=>((m>>7)&127)===s);if(!tm.length)return false;
  if(tm.length>1){askPromo(tm);return true}play(tm[0]);if(!over)botMove();return true}
-function own(s){const [f,r]=E.sqFR(s);const c=E.pieceAt(f,r);return c&&(c===c.toUpperCase())===(me===0)}
+// ---- pre-moves: lined up while he is thinking, played one after another as soon as he has moved, for as long as they are legal ----
+const waiting=()=>!shut&&!over&&(busy||preT>0)&&!prEl.classList.contains('on');
+// where a piece could go from here, whatever may be standing in the way by then
+function reach(s,b){const [f,r]=E.sqFR(s),k=b[s].toLowerCase(),up=me?-1:1,L=[],add=(x,y)=>{if(x>=0&&x<8&&y>=0&&y<8)L.push(E.sqOf(x,y))};
+ if(k==='p'){add(f,r+up);if(r===(me?6:1))add(f,r+2*up);add(f-1,r+up);add(f+1,r+up)}
+ else if(k==='n')for(const [x,y] of [[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]])add(f+x,r+y);
+ else for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){if(k==='r'&&x&&y||k==='b'&&!(x&&y))continue;for(let i=1;i<(k==='k'?2:8);i++)add(f+x*i,r+y*i)}
+ if(k==='k'&&f===4&&r===(me?7:0))for(const [h,t] of [[7,6],[0,2]]){const c=b[E.sqOf(h,r)];if(isMine(c)&&c.toLowerCase()==='r')add(t,r)}
+ return L}
+function pick(s){sel=s;targets=[];ptg=[];if(s<0)return;if(canAct())targets=E.legal().filter(m=>(m&127)===s);else ptg=reach(s,view())}
+function regrip(auto){const s=drag?drag.s:auto?sel:-1;if(s>0&&isMine(view()[s]))pick(s);else{drag=null;pick(-1)}}
+function addPre(from,to){pre.push({from,to});pick(-1);draw();status()}
+function noPre(){clearTimeout(preT);preT=0;pre=[];regrip(true);draw()}
+function runPre(){if(over||!pre.length)return;const p=pre[0],m=E.legal().find(x=>(x&127)===p.from&&((x>>7)&127)===p.to&&(!((x>>14)&7)||((x>>14)&7)===5));
+ if(!m){noPre();status();return}
+ preT=setTimeout(()=>{preT=0;pre.shift();play(m,true);if(!over)botMove()},250)}
 let drag=null;
 $('gb').onclick=()=>{go.classList.remove('on');if(over)newGame()};
 $('gl').onclick=()=>{go.classList.remove('on');$('ag').hidden=false};
 $('ag').onclick=()=>newGame();
-function newGame(){clearTimeout(endT);$('ag').hidden=true;reqId++;busy=false;note='';reset([])}
+function newGame(){clearTimeout(endT);clearTimeout(idleT);drag=null;mood=book=null;yourCap=0;mating=false;told.splice(0,Math.max(0,told.length-10));say('again',9);$('ag').hidden=true;reqId++;busy=false;note='';reset([])}
 bd.addEventListener('pointerdown',e=>{
- if(e.target.closest('#pr,#go'))return;if(!canAct())return;
- const s=sqAt(e.clientX,e.clientY);if(s<0)return;
- if(sel>0&&s!==sel&&tryMove(s))return;
- if(own(s)){const wasSel=sel===s;sel=s;targets=E.legal().filter(m=>(m&127)===s);draw();
+ if(e.target.closest('#pr,#go,#lo'))return;const w=waiting();if(drag||!w&&!canAct())return;
+ const s=sqAt(e.clientX,e.clientY);if(s<0)return;const mine=isMine(view()[s]);
+ if(sel>0&&s!==sel&&(w?ptg.includes(s)&&!mine&&(addPre(sel,s),true):tryMove(s)))return;
+ if(mine){const wasSel=sel===s;pick(s);draw();
   const el=pcEl.querySelector('[data-s="'+s+'"]');const r=bd.getBoundingClientRect();
-  drag={s,el,x0:e.clientX,y0:e.clientY,moved:false,wasSel,r,hover:-1};bd.setPointerCapture(e.pointerId)}
- else{sel=-1;targets=[];draw()}
+  drag={s,el,x0:e.clientX,y0:e.clientY,moved:false,wasSel,r,hover:-1,tr:''};bd.setPointerCapture(e.pointerId)}
+ else if(sel>0||!pre.length){pick(-1);draw()}
+ else if(w){noPre();status()}
 });
 bd.addEventListener('pointermove',e=>{
  if(!drag)return;const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
  if(!drag.moved&&Math.hypot(dx,dy)<6)return;
  if(!drag.moved){drag.moved=true;drag.el&&drag.el.classList.add('drag')}
- if(drag.el)drag.el.style.transform='translate('+dx+'px,'+dy+'px)';
+ drag.tr='translate('+dx+'px,'+dy+'px)';if(drag.el)drag.el.style.transform=drag.tr;
  const h=sqAt(e.clientX,e.clientY);if(h!==drag.hover){if(drag.hover>0)cellOf(drag.hover).classList.remove('ov');drag.hover=h;if(h>0)cellOf(h).classList.add('ov')}
 });
 function endDrag(e,cancel){
  if(!drag)return;const d=drag;drag=null;
  if(d.hover>0)cellOf(d.hover).classList.remove('ov');
- if(!d.moved){if(d.wasSel){sel=-1;targets=[];draw()}return}
+ if(!d.moved){if(d.wasSel){pick(-1);draw()}return}
  const s=cancel?-1:sqAt(e.clientX,e.clientY);
- if(s>0&&s!==d.s){const tm=targets.filter(m=>((m>>7)&127)===s);
+ if(s>0&&s!==d.s&&waiting()){if(ptg.includes(s)){addPre(d.s,s);return}}
+ else if(s>0&&s!==d.s){const tm=targets.filter(m=>((m>>7)&127)===s);
   if(tm.length){if(d.el){d.el.classList.remove('drag');d.el.style.transform=''}
-   if(tm.length>1){draw();askPromo(tm)}else{const m=tm[0];const by=E.side;sans.push(E.san(m));moves.push(E.uci(m));E.make(m);lastFrom=m&127;lastTo=(m>>7)&127;lastBy=by;sel=-1;targets=[];draw();status();if(!over)botMove()}
+   if(tm.length>1){draw();askPromo(tm)}else{play(tm[0],false,true);if(!over)botMove()}
    return}}
  draw();
 }
