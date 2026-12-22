@@ -26,7 +26,7 @@ for f in('net.bin','net.js','net.wasm'):
     if os.path.exists('site/net/'+f):os.remove('site/net/'+f)
 NETV=build('site/net',NETS)
 sub={'__STYLE__':R('style5.json'),'__MIXW__':R('mixtmp.json').strip(),'__BIGPICK__':R('big.json'),'__SMALLPICK__':R('small.json'),'__NETV__':NETV,'__MB_SMALL__':'%.1f'%(os.path.getsize(NETS[0]['file'])/1e6),'__MB_BIG__':'%.1f'%(os.path.getsize(NETS[1]['file'])/1e6),'__FEAT__':R('feat.js')+R('choose10.js')+R('maia.js')+'\n'+R('feat4.js')+R('port/trees.js')+R('port/planes.js')+R('port/page.js'),'__MW__':b('ft/q8.bin'),'__MH__':b('ft/q32.bin'),
-'__HDR__':'data:image/jpeg;base64,'+b('hdr3.jpg'),'__FONT__':b('font/pkg/package/files/oswald-latin-500-normal.woff2'),'__MIX__':'data:audio/mpeg;base64,'+b('mix.mp3'),'__ENG__':R('eng.js'),'__SPR__':json.dumps(json.load(open('sprites3.json')),separators=(',',':')),'__GAMES__':R('games.json').replace('<','\\u003c'),
+'__HDR__':'data:image/jpeg;base64,'+b('hdr3.jpg'),'__FONT__':b('font/pkg/package/files/oswald-latin-500-normal.woff2'),'__MIX__':'data:audio/mpeg;base64,'+b('mix2.mp3'),'__ENG__':R('eng.js'),'__SPR__':json.dumps(json.load(open('sprites3.json')),separators=(',',':')),'__GAMES__':R('games.json').replace('<','\\u003c'),
 '__SF__':R('sf.js')+R('sf19page.js')+R('start19.js')+'const WASM19="'+b('sf19/package/bin/stockfish-19-lite-single.wasm')+'";'}
 for k,v in sub.items():
     assert h.count(k)==1,(k,h.count(k));h=h.replace(k,v)

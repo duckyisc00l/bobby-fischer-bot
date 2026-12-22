@@ -40,7 +40,7 @@ async function study(e,views,mv,before,live){const W=second();W.setFen(START);fo
 // last word on every move: [score, depth, score one step earlier]
 function lastOf(L){const o={};for(const x of L){const q=o[x[0]];if(!q)o[x[0]]=[x[1],x[2],x[1]];else if(x[2]>q[1])o[x[0]]=[x[1],x[2],q[0]];else q[0]=x[1]}return o}
 function pickFischer(W,S,P,M,style,mv,seen,steer){const [C,X]=rows4(W,S,P,style,mv,seen,steer),t=treeScore(M.trees,X);let bi=0,bs=-1e9;X.forEach((x,i)=>{let s=0;M.li.forEach((k,j)=>s+=M.w[j]*x[k]);s=s*M.a+t[i]*M.b;if(s>bs){bs=s;bi=i}});return C[bi]}
-function resign(){busy=false;over=true;losing=0;save();if(pre.length||preT)noPre();if(bg)bg.cancel();note='';$('nt').textContent='';st.textContent='Fischer resigns. You beat him!';clearTimeout(idleT);say('resign',9);clearTimeout(endT);endT=setTimeout(()=>card('You won!','Fischer resigns.','Play again',true),900)}
+function resign(){busy=false;over=true;losing=0;save();if(pre.length||preT)noPre();if(bg)bg.cancel();note='';$('nt').textContent='';st.textContent='Fischer resigns. You beat him!';clearTimeout(idleT);sfx('end');say('resign',9);clearTimeout(endT);endT=setTimeout(()=>card('You won!','Fischer resigns.','Play again',true),900)}
 // how many of Fischer's real positions could come up after this move
 function steer(m,W=E){let n=0;W.make(m);for(const r of W.legal()){W.make(r);const e=MEM.get(W.side+':'+W.hash);if(e)for(const u in e)n+=e[u].n;W.unmake()}W.unmake();return n}
 // one engine, one search at a time. An answer: [best move, [[move, score, depth], ...] as they came]
@@ -78,7 +78,7 @@ async function askNets(mv=moves.slice()){if(!brain.ready)return null;const W=sec
  const c=W.side,L=W.legal().map(m=>W.uci(m)),sq=x=>{const f=x.charCodeAt(0)-97,r=+x[1]-1;return (c?7-r:r)*8+f};
  const read=s=>{const v=L.map(u=>{const a=sq(u),b=sq(u.slice(2));return u[4]?s[4096+((a&7)*8+(b&7))*4+'qrbn'.indexOf(u[4])]:s[a*64+b]}),m=Math.max(...v),x=v.map(z=>Math.exp(z-m)),q=x.reduce((a,b)=>a+b,0),H={};L.forEach((u,i)=>H[u]=x[i]/q);return H};
  const {m,l}=await brain.ask(t,leelaPlanes(mv,W));if(!m)return null;const M=read(m);return l?{b:read(l),m:M,big:true}:{b:M,m:M,big:false}}
-window.fischer={get ready(){return brain.ready},ask:askNets,lab:()=>({study,MEM,BIGPICK,engine:bg,E,pre,sel,busy,over,preT,drag,LINES,say,me,moves})};   // for testing
+window.fischer={get ready(){return brain.ready},ask:askNets,lab:()=>({study,MEM,BIGPICK,engine:bg,E,pre,sel,busy,over,preT,drag,LINES,say,me,moves,sfx})};   // for testing
 let bg=null,pageSF=null;
 function local(){if(!pageSF){let raw=null,q=[];const send=c=>q?q.push(c):raw(c),e=makeEng(send);
  const fail=()=>{if(pageSF===e)pageSF=null};

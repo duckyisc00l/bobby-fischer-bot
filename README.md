@@ -20,6 +20,8 @@ Your game is kept on your device, so you can close or refresh the page and carry
 
 On a phone you can add the page to your Home Screen, where it opens full screen like an app.
 
+Moves, captures, castling, checks, promotions, pre-moves and the end of the game each have their own sound. The page makes them itself (`source/sfx.js`), so there is nothing extra to download.
+
 His speech bubble reacts to the game. What he says is the bot's own chatter, apart from the lines in quotation marks, which are sayings attributed to Fischer.
 
 ### How close is it?

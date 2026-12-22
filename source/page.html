@@ -240,7 +240,8 @@ function react(by,x,auto){
 addEventListener('resize',fit);if(document.fonts)document.fonts.ready.then(fit);fit();
 function play(m,auto,still){
  const by=E.side,fl=m>>17,cp=E.pieceAt(...E.sqFR((m>>7)&127)),x={cap:fl&1?1:cp?1+'pnbrq'.indexOf(cp.toLowerCase()):0,castle:fl&2,prom:(m>>14)&7};sans.push(E.san(m));const u=E.uci(m);E.make(m);moves.push(u);
- lastFrom=m&127;lastTo=(m>>7)&127;lastBy=by;regrip(auto);draw(still?0:[lastFrom,lastTo]);status();react(by,x,auto);
+ lastFrom=m&127;lastTo=(m>>7)&127;lastBy=by;regrip(auto);draw(still?0:[lastFrom,lastTo]);status();
+ sfx(over?'end':E.inCheck()?'check':x.prom?'promo':x.castle?'castle':x.cap?'take':'move',still?0:.13,by===me?1:.93);react(by,x,auto);
 }
 function reset(list){
  E.setFen(START);moves=[];sans=[];over=false;lastFrom=lastTo=lastBy=-1;sel=-1;targets=[];ptg=[];clearTimeout(preT);preT=0;pre=[];
@@ -306,11 +307,11 @@ function reach(s,b){const [f,r]=E.sqFR(s),k=b[s].toLowerCase(),up=me?-1:1,L=[],a
  return L}
 function pick(s){sel=s;targets=[];ptg=[];if(s<0)return;if(canAct())targets=E.legal().filter(m=>(m&127)===s);else ptg=reach(s,view())}
 function regrip(auto){const s=drag?drag.s:auto?sel:-1;if(s>0&&isMine(view()[s]))pick(s);else{drag=null;pick(-1)}}
-function addPre(from,to){pre.push({from,to});pick(-1);draw();status()}
+function addPre(from,to){pre.push({from,to});sfx('pre');pick(-1);draw();status()}
 function noPre(){clearTimeout(preT);preT=0;pre=[];regrip(true);draw()}
 function runPre(){if(over||!pre.length)return;const p=pre[0],m=E.legal().find(x=>(x&127)===p.from&&((x>>7)&127)===p.to&&(!((x>>14)&7)||((x>>14)&7)===5));
  if(!m){noPre();status();return}
- preT=setTimeout(()=>{preT=0;pre.shift();play(m,true);if(!over)botMove()},250)}
+ preT=setTimeout(()=>{preT=0;pre.shift();play(m,true,true);if(!over)botMove()},250)}
 let drag=null;
 $('gb').onclick=()=>{go.classList.remove('on');if(asking){asking=false;newGame();say('quit',10)}else if(over)newGame()};
 $('hd').onclick=giveUp;$('gu').onclick=e=>{e.preventDefault();giveUp()};
@@ -356,6 +357,29 @@ function askPromo(tm){
  prEl.querySelector('button').focus();
 }
 // nonstop music: both songs in one looping track. iPhones need one touch before any sound; after that it restarts itself if anything pauses it.
+// ---- piece sounds, made by the page itself: short wooden knocks from a click of noise and a few tones that die away quickly ----
+// a hit: [starts at (s), loudness, pitch, tones [[Hz, loudness, seconds to fade]...], click loudness, click length (s)]
+const WOOD=[[235,.55,.030],[610,.5,.022],[1180,.65,.016],[2050,.5,.011],[3350,.35,.007],[5200,.2,.004]],SLAM=[[170,.7,.045],[480,.6,.030],[980,.6,.020],[1750,.6,.014],[2900,.5,.010],[4300,.35,.007]],bell=(f,l)=>[[f,.3,l],[2*f,.12,l*.6]];
+const SOUNDS={
+ move:[.82,[[0,1,1,WOOD,.9,.0022]]],
+ take:[.92,[[0,1,1,SLAM,1,.0045],[.038,.6,1.12,WOOD,.8,.002]]],
+ castle:[.82,[[0,1,1,WOOD,.9,.0022],[.125,.9,.92,WOOD,.9,.0022]]],
+ check:[.88,[[0,1,1,WOOD,.9,.0022],[.02,1.1,1,[[1568,.35,.10],[2349,.25,.07],[3136,.12,.05]],0,1]]],
+ promo:[.85,[[0,.9,1,WOOD,.9,.0022],[.07,1,1,bell(784,.12),0,1],[.13,1,1,bell(988,.12),0,1],[.19,1,1,bell(1175,.13),0,1],[.25,1.1,1,bell(1568,.22),0,1]]],
+ end:[.85,[[0,1,.9,SLAM,.9,.004],[.11,1,1,[[196,.4,.42],[294,.34,.38],[392,.28,.34],[587,.16,.26]],0,1]]],
+ pre:[.36,[[0,1,1,[[1900,.4,.007],[3100,.25,.004]],.5,.001]]]};
+function render(name,rate){const [peak,hits]=SOUNDS[name],len=Math.max(...hits.map(h=>h[0]+6*Math.max(h[5]>.5?0:h[5],...h[3].map(t=>t[2])))),d=new Float32Array(Math.ceil(len*rate));let seed=7,low=0;
+ for(const [at,loud,pitch,tones,click,cl] of hits){const s=Math.round(at*rate);
+  for(const [f,a,fade] of tones){const w=2*Math.PI*f*pitch/rate,k=1/(fade*rate),n=Math.min(d.length-s,Math.ceil(7*fade*rate));for(let i=0;i<n;i++)d[s+i]+=loud*a*Math.sin(w*i)*Math.exp(-i*k)*Math.min(1,i/(rate*.0004))}
+  if(click)for(let i=0,n=Math.min(d.length-s,Math.ceil(7*cl*rate));i<n;i++){seed=seed*16807%2147483647;const r=seed/1073741823-1;low+=(r-low)*.18;d[s+i]+=loud*click*(r-low)*Math.exp(-i/(cl*rate))}}
+ let m=0;for(const x of d)m=Math.max(m,Math.abs(x));const e=Math.min(d.length,Math.round(rate*.004));for(let i=0;i<d.length;i++)d[i]*=peak/m*Math.min(1,(d.length-i)/e);return d}
+const heard={};
+// name: which sound; late: seconds to wait (until a sliding piece has arrived); pitch: his pieces sound a little heavier than yours
+function sfx(name,late=0,pitch=1){sfx.last=name;if(!ctx||document.hidden)return;try{let b=heard[name];if(!b){const d=render(name,ctx.sampleRate);b=heard[name]=ctx.createBuffer(1,d.length,ctx.sampleRate);b.copyToChannel(d,0)}
+ const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=pitch*(.97+Math.random()*.06);s.connect(ctx.destination);s.start(ctx.currentTime+late)}catch(e){}}
+// the first touch switches the sound on, as browsers want it
+function ear(){if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{ctx=new C()}catch(e){return}setTimeout(()=>{for(const n in SOUNDS)if(!heard[n])try{const d=render(n,ctx.sampleRate);(heard[n]=ctx.createBuffer(1,d.length,ctx.sampleRate)).copyToChannel(d,0)}catch(e){}},0)}
+ if(ctx.state!=='running')ctx.resume().catch(()=>{})}
 const au=$('a0');let ctx=null,node=null,useCtx=false,touched=false,timer=0;
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 const playing=()=>useCtx?!!(node&&ctx.state==='running'):!au.paused&&au.currentTime>0;
@@ -372,7 +396,7 @@ function music(gesture){
  // if the normal player stays silent, switch to the second one
  if(touched&&!timer)timer=setTimeout(()=>{timer=0;if(!playing()&&!document.hidden)viaCtx()},900);
 }
-for(const ev of ['pointerup','touchend','click','keydown'])document.addEventListener(ev,()=>music(true),true);
+for(const ev of ['pointerup','touchend','click','keydown'])document.addEventListener(ev,()=>{ear();music(true)},true);
 document.addEventListener('visibilitychange',()=>music(false));
 au.addEventListener('pause',()=>{if(touched&&!useCtx)setTimeout(()=>music(false),150)});
 setInterval(()=>{if(touched)music(false)},2000);
