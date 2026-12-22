@@ -16,8 +16,8 @@ Maia-3 is a 23 MB download that is kept for next time. Until it has loaded, a sm
 
 Tested on Fischer games it was not trained on, with those games removed from its memory:
 
-- After move six: his exact move about 66% of the time (800 positions, give or take 2 points).
-- Whole games, openings included: about 69%, estimated from those positions plus the first six moves of the same games.
+- Whole games, openings included: his exact move about 67% of the time (give or take 2 points).
+- After move six: about 64% (2,056 positions from 165 games).
 
 Steering is not included in either figure.
 
