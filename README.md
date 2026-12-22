@@ -16,13 +16,25 @@ The networks are a 137 MB download, and the board stays shut until all of it has
 
 You can pre-move while he is thinking, several moves ahead if you like. They are played as soon as he has moved, for as long as they are legal. Tap an empty square to undo them. A pre-moved pawn becomes a queen.
 
-Your game is kept on your device, so you can close or refresh the page and carry on later. Tap Bobby to give up and start a new one.
+The game you are playing is kept on your device, so you can close or refresh the page and carry on later. Tap Bobby to give up and start a new one.
 
 On a phone you can add the page to your Home Screen, where it opens full screen like an app.
 
 Moves, captures, castling, checks, promotions, pre-moves and the end of the game each have their own sound. The page makes them itself (`source/sfx.js`), so there is nothing extra to download.
 
+At the bottom of the page is everyone who has won or lost against him on the website, since 22 December 2026.
+
 His speech bubble reacts to the game. What he says is the bot's own chatter, apart from the lines in quotation marks, which are sayings attributed to Fischer.
+
+### The scoreboard
+
+When a game ends, the page sends its result and its moves to a small database at Supabase, together with a random key that the browser has made up. There are no names and no accounts. The first game a browser finishes earns it the next player number. Unfinished games are not counted. Giving up counts as a loss from the third move on.
+
+The database does not simply believe the page. It plays the game through itself, and counts it only if every move is legal and the game really ended that way. That keeps out simple cheating, but not somebody who makes up a whole legal game.
+
+The moves are kept only for games that Fischer did not win. Against floods of made-up games, the database also keeps a scrambled form of the sender's IP address, and deletes it with the first game that ends more than a day later. The key and the address are never shown to anybody.
+
+`source/scoreboard.sql` sets all of it up in an empty Supabase project, and `source/wall.js` is the part in the page. A copy of the page on another address shows no scoreboard and sends nothing.
 
 ### How close is it?
 
