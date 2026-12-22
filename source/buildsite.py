@@ -31,4 +31,6 @@ sub={'__STYLE__':R('style5.json'),'__MIXW__':R('mixtmp.json').strip(),'__BIGPICK
 for k,v in sub.items():
     assert h.count(k)==1,(k,h.count(k));h=h.replace(k,v)
 os.makedirs('site/net',exist_ok=True);open('site/index.html','w').write(h)
+for n in(180,192,512):shutil.copy('icon/icon-%d.png'%n,'site/')
+json.dump(dict(name='Bobby Fischer bot',short_name='Bobby Fischer',description='Play chess against a bot that plays the moves Bobby Fischer chose in his real games.',start_url='./',scope='./',display='standalone',background_color='#1b1b1b',theme_color='#1b1b1b',icons=[dict(src='icon-192.png',sizes='192x192',type='image/png'),dict(src='icon-512.png',sizes='512x512',type='image/png'),dict(src='icon-512.png',sizes='512x512',type='image/png',purpose='maskable')]),open('site/manifest.webmanifest','w'),indent=1)
 print('page %.2f MB'%(len(h)/1e6),'networks %.1f MB in %d files'%(sum(os.path.getsize('site/net/'+f) for f in os.listdir('site/net'))/1e6,len(os.listdir('site/net'))),'version',NETV)

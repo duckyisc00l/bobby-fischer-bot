@@ -3,7 +3,7 @@ from playwright.async_api import async_playwright
 NEXT=open('tsite3.py').read().split('NEXT="')[1].split('"\nasync')[0].replace('\\\\','\\')
 async def main():
   async with async_playwright() as p:
-    br=await p.chromium.launch();pg=await br.new_page(viewport={'width':393,'height':852});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)[:300]));await pg.goto('http://127.0.0.1:8123/');await pg.wait_for_function("document.getElementById('lo').hidden",timeout=60000);b=await pg.locator('#sq').bounding_box();c=b['width']/8;xy=lambda s:(b['x']+c*(ord(s[0])-97)+c/2,b['y']+c*(8-int(s[1]))+c/2);last='';out=[]
+    br=await p.chromium.launch();pg=await br.new_page(viewport={'width':393,'height':852});errs=[];await pg.add_init_script('window.fischerSide=0');pg.on('pageerror',lambda e:errs.append(str(e)[:300]));await pg.goto('http://127.0.0.1:8123/');await pg.wait_for_function("document.getElementById('lo').hidden",timeout=60000);b=await pg.locator('#sq').bounding_box();c=b['width']/8;xy=lambda s:(b['x']+c*(ord(s[0])-97)+c/2,b['y']+c*(8-int(s[1]))+c/2);last='';out=[]
     for i in range(int(sys.argv[1])):
         m=await pg.evaluate(NEXT.replace('THINK',sys.argv[2]))
         if not m:break

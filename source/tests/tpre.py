@@ -5,7 +5,7 @@ async def main():
   async with async_playwright() as p:
     br=await p.chromium.launch();cx=await br.new_context(viewport={'width':393,'height':852},device_scale_factor=2,has_touch=True,is_mobile=True);errs=[]
     async def fresh(moves=None):
-        pg=await cx.new_page();pg.on('pageerror',lambda e:errs.append(str(e)[:300]))
+        pg=await cx.new_page();await pg.add_init_script('window.fischerSide=0');pg.on('pageerror',lambda e:errs.append(str(e)[:300]))
         if moves:await pg.add_init_script('window.claude={hot:{data:{moves:%s},snapshot(){}}}'%json.dumps(moves))
         await pg.goto(U);await pg.wait_for_function("document.getElementById('lo').hidden",timeout=60000);b=await pg.locator('#sq').bounding_box();c=b['width']/8;pg.xy=lambda s:(b['x']+c*(ord(s[0])-97)+c/2,b['y']+c*(8-int(s[1]))+c/2);return pg
     tap=lambda pg,s:pg.touchscreen.tap(*pg.xy(s))

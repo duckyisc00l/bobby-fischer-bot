@@ -36,9 +36,11 @@ async def visit(cx,name,shot=None,tap=True,limit=60):
         await tp('e2');await tp('e4');await pg.wait_for_function("!document.getElementById('st').textContent.includes('thinking')&&document.getElementById('mv').textContent.length>6",timeout=20000);print('  moves:',await pg.inner_text('#mv'),'|',await pg.inner_text('#st'))
     if errs:print('  ERRORS',errs)
     await pg.close()
+async def side0(br):
+    cx=await br.new_context(viewport={'width':393,'height':852},device_scale_factor=2,has_touch=True,is_mobile=True);await cx.add_init_script('window.fischerSide=0');return cx
 async def main():
   async with async_playwright() as p:
-    br=await p.chromium.launch();new=lambda:br.new_context(viewport={'width':393,'height':852},device_scale_factor=2,has_touch=True,is_mobile=True)
+    br=await p.chromium.launch();new=lambda:side0(br)
     cx=await new();await visit(cx,'first visit','gate1.png');C.rate=1e9;await visit(cx,'second visit');await cx.close()
     C.rate=20e6;C.sent=0;C.cut=60e6;cx=await new();await visit(cx,'connection breaks for 9 seconds at 60 MB');await cx.close()
     C.rate=1e9;cx=await new();await cx.add_init_script("localStorage.setItem('fischer-net-died','2 '+Date.now())");await visit(cx,'the browser gave up twice before');await cx.close();await br.close()

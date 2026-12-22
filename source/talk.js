@@ -2,7 +2,11 @@
 const LINES={
  start:["Resign. You're only delaying the inevitable."],
  loading:["One moment. I'm going through my old games."],
- again:["Again? All right. Sit down.","Another one? You don't give up easily.","Fine. One more lesson."],
+ youwhite:["Again? Take White. You'll need it.","You get White this time. It won't help.","Your turn to start. Make it a good one."],
+ hewhite:["Again? I'll take White.","White for me this time. Watch closely.","I start. Try to keep up."],
+ quit:["Wise choice. Next game.","I did tell you to resign.","Finally. Let's try that again."],
+ back:["I haven't touched a thing.","Back for more? Where were we.","You came back. I'm impressed."],
+ sicilian:["The Sicilian? That's my defence."],
  e4:["“Best by test.”"],
  d4:["Queen's pawn. Playing it safe, I see."],
  odd:["Interesting. And by interesting I mean bad.","Is that an opening or an accident?","Nobody plays that. There's a reason."],
@@ -50,13 +54,16 @@ function react(by,x,auto){
   else if(n===1&&u==='e2e4')say('e4',3);
   else if(n===1&&u==='d2d4')say('d4',3);
   else if(n===1&&/^(a2a3|a2a4|f2f3|g2g4|h2h3|h2h4|b1a3|g1h3)$/.test(u))say('odd',3);
+  else if(n===2&&moves[0]==='e2e4'&&u==='c7c5')say('sicilian',3);
+  else if(n===2&&/^(a7a6|a7a5|f7f6|g7g5|h7h6|h7h5|b8a6|g8h6)$/.test(u))say('odd',3);
   else if(x.castle){if(often(.6))say('ucastle',2)}
   else if(x.cap>1){if(often(.6))say('lost',2)}
   else if(auto&&often(.5))say('premove',2);
   return}
  // from his side: how good it looks for him now, and how much your last move changed that (100 = a pawn)
  const top=mood?mood.top:0,d=mood&&mood.before!==null?top-mood.before:0,old=book;mood=book=null;
- if(x.prom)say('promo',4);
+ if(n===1&&moves[0]==='e2e4')say('e4',3);
+ else if(x.prom)say('promo',4);
  else if(top>=2900){if(!mating||often(.3))say('mate',5);mating=true}
  else if(x.cap>1&&taken>=x.cap){if(often(.5))say('trade',2)}
  else if(x.cap===5)say('tookqueen',5);

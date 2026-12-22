@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bobby Fischer bot</title>
+<meta name="theme-color" content="#1b1b1b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bobby Fischer">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="claude:search" content="A chess bot that plays the moves Bobby Fischer chose in his real games, then a strong engine once you leave them. Play as White or Black by dragging or tapping on a green and cream board, with ?? badges on your moves and !! on the bot's, and nonstop looping music. A Play again choice appears when a game ends.">
 <style>
 :root{color-scheme:dark;--bg:#1b1b1b;--ink:#f2f2f2;--lt:#ebeddc;--dk:#7b8b65}
@@ -17,7 +25,7 @@ body{font:16px/1.4 -apple-system,"Helvetica Neue",Arial,sans-serif;overflow-x:cl
 <style>
 main{max-width:560px;margin:0 auto}
 @font-face{font-family:Oswald;font-weight:500;src:url(data:font/woff2;base64,__FONT__) format('woff2')}
-#hd{position:relative}#hdr{display:block;width:100%;height:auto}
+#hd{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}#hdr{display:block;width:100%;height:auto}
 #say{position:absolute;left:27.6%;width:68.4%;top:25.5%;height:64%;display:flex;align-items:center;justify-content:center;text-align:center}
 #sy{font:500 20px/1.42 Oswald,'Arial Narrow',sans-serif;color:#2f302b;text-wrap:balance}
 #say.new{animation:talk .28s ease}@keyframes talk{from{transform:scale(.88);opacity:.2}to{transform:none;opacity:1}}
@@ -71,7 +79,7 @@ main{max-width:560px;margin:0 auto}
  <button id="ag" type="button" hidden>Play again</button>
  <div id="nt"></div>
  <div id="mv"></div>
- <p id="cr">What he says is the bot's own chatter, apart from the lines in quotation marks, which are sayings attributed to Fischer. His games are from PGN Mentor. Engine: Stockfish 10 (<a href="https://github.com/niklasf/stockfish.js">github.com/niklasf/stockfish.js</a>) and Maia 1900 (<a href="https://github.com/CSSLab/maia-chess">github.com/CSSLab/maia-chess</a>), both free software under the GPL v3.</p>
+ <p id="cr">Had enough? <a id="gu" href="#">Tap Bobby to give up.</a> What he says is the bot's own chatter, apart from the lines in quotation marks, which are sayings attributed to Fischer. His games are from PGN Mentor. Engine: Stockfish 10 (<a href="https://github.com/niklasf/stockfish.js">github.com/niklasf/stockfish.js</a>) and Maia 1900 (<a href="https://github.com/CSSLab/maia-chess">github.com/CSSLab/maia-chess</a>), both free software under the GPL v3.</p>
 </div>
 </main>
 <audio id="a0" src="__MIX__" loop playsinline preload="auto"></audio>
@@ -97,6 +105,7 @@ function recall(){const e=MEM.get(E.side+':'+E.hash);if(!e)return null;
  const l=Object.keys(e).filter(u=>E.fromUci(u)).map(u=>[u,e[u]]);if(!l.length)return null;
  let t=Math.random()*l.reduce((a,x)=>a+x[1].w,0);for(const x of l){t-=x[1].w;if(t<=0)return x}return l[0]}
 const E=makeEngine();
+let resumed=false,asking=false;   // is this a game from last time; is the card asking whether you give up
 let pre=[],ptg=[],preT=0;   // pre-moves [{from,to}], where the selected piece could be pre-moved to, timer of the one about to be played
 let moves=[],sans=[],sel=-1,targets=[],busy=false,over=false,lastFrom=-1,lastTo=-1,lastBy=-1,worker=null,reqId=0,me=0,note='';
 const $=id=>document.getElementById(id);
@@ -130,8 +139,14 @@ function draw(anim){
  $('nt').textContent=note;$('mv').innerHTML=sans.map((m,i)=>(i%2===0?'<b>'+(i/2+1)+'.</b> ':'')+m.replace(/[<>&]/g,'')).join(' ');
 }
 const go=$('go');let endT=0;
-function card(t,s,b,look){$('gt').textContent=t;$('gs').textContent=s;$('gb').textContent=b;$('gl').hidden=!look;go.classList.add('on')}
-function status(){ending();if(over){clearTimeout(endT);if(pre.length||preT)noPre();endT=setTimeout(()=>{if(over)card(!E.legal().length&&E.inCheck()?(E.side===me?'You lost':'You won!'):'Draw',st.textContent,'Play again',true)},1100)}}
+// ---- the game is kept on this device: a page that was closed or refreshed goes on where it was ----
+const SAVE='fischer-game';
+function save(){try{if(over||!moves.length)localStorage.removeItem(SAVE);else localStorage.setItem(SAVE,JSON.stringify({me,moves}))}catch(e){}}
+function saved(){try{const d=JSON.parse(localStorage.getItem(SAVE));return d&&Array.isArray(d.moves)&&d.moves.length?d:null}catch(e){return null}}
+const toss=()=>window.fischerSide!==undefined?window.fischerSide:Math.random()<.5?1:0;   // who gets White is pure chance (1: he does)
+function giveUp(){if(shut||over||!moves.length||go.classList.contains('on')||prEl.classList.contains('on'))return;card('Giving up?','Fischer gets the win and a new game starts.','I resign',true,'Keep playing')}
+function card(t,s,b,look,l){asking=!!l;$('gl').textContent=l||'Look at the board';$('gt').textContent=t;$('gs').textContent=s;$('gb').textContent=b;$('gl').hidden=!look;go.classList.add('on')}
+function status(){ending();save();if(over){clearTimeout(endT);if(pre.length||preT)noPre();endT=setTimeout(()=>{if(over)card(!E.legal().length&&E.inCheck()?(E.side===me?'You lost':'You won!'):'Draw',st.textContent,'Play again',true)},1100)}}
 function ending(){
  const lm=E.legal();
  if(!lm.length){over=true;st.textContent=E.inCheck()?(E.side!==me?'Checkmate. You beat Fischer!':'Checkmate. You were only delaying the inevitable.'):'Stalemate. A draw.';return}
@@ -139,13 +154,17 @@ function ending(){
  const hh=E.hh,h=hh[hh.length-1];if(hh.filter(x=>x===h).length>=3){over=true;st.textContent='Draw by repetition.';return}
  const c=E.counts(),ks=Object.keys(c).map(Number),minor=ks.reduce((a,k)=>a+((k&7)!==6?c[k]:0),0);
  if(ks.every(k=>[2,3,6].includes(k&7))&&minor<=1){over=true;st.textContent='Draw. Not enough material.';return}
- st.textContent=shut?'Fischer isn\'t ready yet.':pre.length?(pre.length>1?pre.length+' pre-moves':'Pre-move set')+'. Tap an empty square to undo.':busy?'Fischer is thinking…':E.side===me?(E.inCheck()?'Check. Your move.':'Your move.'):'';
+ st.textContent=shut?'Fischer isn\'t ready yet.':pre.length?(pre.length>1?pre.length+' pre-moves':'Pre-move set')+'. Tap an empty square to undo.':busy?'Fischer is thinking…':E.side===me?(E.inCheck()?'Check. Your move.':(moves.length>me?'':me?'You\'re Black. ':'You\'re White. ')+'Your move.'):'';
 }
 // ---- what he says ---- Lines in “quotation marks” are sayings attributed to the real Fischer. The rest is the bot's own chess chatter.
 const LINES={
  start:["Resign. You're only delaying the inevitable."],
  loading:["One moment. I'm going through my old games."],
- again:["Again? All right. Sit down.","Another one? You don't give up easily.","Fine. One more lesson."],
+ youwhite:["Again? Take White. You'll need it.","You get White this time. It won't help.","Your turn to start. Make it a good one."],
+ hewhite:["Again? I'll take White.","White for me this time. Watch closely.","I start. Try to keep up."],
+ quit:["Wise choice. Next game.","I did tell you to resign.","Finally. Let's try that again."],
+ back:["I haven't touched a thing.","Back for more? Where were we.","You came back. I'm impressed."],
+ sicilian:["The Sicilian? That's my defence."],
  e4:["“Best by test.”"],
  d4:["Queen's pawn. Playing it safe, I see."],
  odd:["Interesting. And by interesting I mean bad.","Is that an opening or an accident?","Nobody plays that. There's a reason."],
@@ -193,13 +212,16 @@ function react(by,x,auto){
   else if(n===1&&u==='e2e4')say('e4',3);
   else if(n===1&&u==='d2d4')say('d4',3);
   else if(n===1&&/^(a2a3|a2a4|f2f3|g2g4|h2h3|h2h4|b1a3|g1h3)$/.test(u))say('odd',3);
+  else if(n===2&&moves[0]==='e2e4'&&u==='c7c5')say('sicilian',3);
+  else if(n===2&&/^(a7a6|a7a5|f7f6|g7g5|h7h6|h7h5|b8a6|g8h6)$/.test(u))say('odd',3);
   else if(x.castle){if(often(.6))say('ucastle',2)}
   else if(x.cap>1){if(often(.6))say('lost',2)}
   else if(auto&&often(.5))say('premove',2);
   return}
  // from his side: how good it looks for him now, and how much your last move changed that (100 = a pawn)
  const top=mood?mood.top:0,d=mood&&mood.before!==null?top-mood.before:0,old=book;mood=book=null;
- if(x.prom)say('promo',4);
+ if(n===1&&moves[0]==='e2e4')say('e4',3);
+ else if(x.prom)say('promo',4);
  else if(top>=2900){if(!mating||often(.3))say('mate',5);mating=true}
  else if(x.cap>1&&taken>=x.cap){if(often(.5))say('trade',2)}
  else if(x.cap===5)say('tookqueen',5);
@@ -223,7 +245,7 @@ function play(m,auto,still){
 function reset(list){
  E.setFen(START);moves=[];sans=[];over=false;lastFrom=lastTo=lastBy=-1;sel=-1;targets=[];ptg=[];clearTimeout(preT);preT=0;pre=[];
  for(const u of list||[]){const m=E.fromUci(u);if(!m)break;lastBy=E.side;sans.push(E.san(m));E.make(m);moves.push(u);lastFrom=m&127;lastTo=(m>>7)&127}
- draw();status();if(!over&&E.side!==me)botMove();
+ draw();status();if(!over&&!shut&&E.side!==me)botMove();
 }
 let maia=null,maiaE=null;
 function human(){try{if(!maia){const d=id=>{const s=atob($(id).textContent),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
@@ -290,10 +312,11 @@ function runPre(){if(over||!pre.length)return;const p=pre[0],m=E.legal().find(x=
  if(!m){noPre();status();return}
  preT=setTimeout(()=>{preT=0;pre.shift();play(m,true);if(!over)botMove()},250)}
 let drag=null;
-$('gb').onclick=()=>{go.classList.remove('on');if(over)newGame()};
-$('gl').onclick=()=>{go.classList.remove('on');$('ag').hidden=false};
+$('gb').onclick=()=>{go.classList.remove('on');if(asking){asking=false;newGame();say('quit',10)}else if(over)newGame()};
+$('hd').onclick=giveUp;$('gu').onclick=e=>{e.preventDefault();giveUp()};
+$('gl').onclick=()=>{go.classList.remove('on');if(asking)asking=false;else $('ag').hidden=false};
 $('ag').onclick=()=>newGame();
-function newGame(){clearTimeout(endT);clearTimeout(idleT);drag=null;mood=book=null;yourCap=0;mating=false;told.splice(0,Math.max(0,told.length-10));say('again',9);$('ag').hidden=true;reqId++;busy=false;note='';reset([])}
+function newGame(){clearTimeout(endT);clearTimeout(idleT);drag=null;mood=book=null;yourCap=0;mating=false;told.splice(0,Math.max(0,told.length-10));me=toss();say(me?'hewhite':'youwhite',9);$('ag').hidden=true;reqId++;busy=false;note='';reset([])}
 bd.addEventListener('pointerdown',e=>{
  if(e.target.closest('#pr,#go,#lo'))return;const w=waiting();if(drag||!w&&!canAct())return;
  const s=sqAt(e.clientX,e.clientY);if(s<0)return;const mine=isMine(view()[s]);
@@ -355,7 +378,7 @@ au.addEventListener('pause',()=>{if(touched&&!useCtx)setTimeout(()=>music(false)
 setInterval(()=>{if(touched)music(false)},2000);
 music(false);
 window.claude?.hot?.snapshot?.(()=>({moves,me}));
-const start=d=>{me=d&&d.me===1?1:0;reset(Array.isArray(d&&d.moves)?d.moves:[])};
+const start=d=>{const g=d&&Array.isArray(d.moves)&&d.moves.length?d:saved();resumed=!!g;me=g?g.me===1?1:0:toss();reset(g?g.moves:[])};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>

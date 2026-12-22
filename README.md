@@ -1,6 +1,6 @@
 # Bobby Fischer bot
 
-A chess bot for your browser that tries to play like Bobby Fischer. You are White.
+A chess bot for your browser that tries to play like Bobby Fischer. Who gets White is decided at random each game.
 
 **Play it:** https://duckyisc00l.github.io/bobby-fischer-bot/
 
@@ -16,6 +16,10 @@ The networks are a 137 MB download, and the board stays shut until all of it has
 
 You can pre-move while he is thinking, several moves ahead if you like. They are played as soon as he has moved, for as long as they are legal. Tap an empty square to undo them. A pre-moved pawn becomes a queen.
 
+Your game is kept on your device, so you can close or refresh the page and carry on later. Tap Bobby to give up and start a new one.
+
+On a phone you can add the page to your Home Screen, where it opens full screen like an app.
+
 His speech bubble reacts to the game. What he says is the bot's own chatter, apart from the lines in quotation marks, which are sayings attributed to Fischer.
 
 ### How close is it?
@@ -26,6 +30,7 @@ How often it picks exactly the move Fischer played, on games it was not taught w
 |---|---|---|
 | 165 test games, with the networks as they are on the site | **72.5%** (71.3 to 73.7) | 71.0% |
 | All 825 games, each one treated as unseen, full-size network | **71.6%** (71.0 to 72.2) | 69.6% |
+| The same, only games where he was White | 72.4% (71.6 to 73.2) | 69.9% |
 | The same, only games where he was Black | 70.7% (69.9 to 71.5) | 69.3% |
 
 In brackets: the 95% range. The networks never saw any of these games. The second line is the safer estimate, because the 165 test games turned out a little easier than the rest.
