@@ -1,0 +1,47 @@
+# Asks the grandmaster network what it would play in every position where Bobby Fischer had to move.
+name: Grandmaster's view of Fischer's decisions
+on:
+  push:
+    branches: [lab]
+permissions:
+  contents: write
+concurrency:
+  group: big
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy safetensors && pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+      - run: curl -sSfL --retry 4 -o big.safetensors https://huggingface.co/ChessDS/BT4_FT_ChessDS_Dec_26/resolve/main/BT4_FT_ChessDS_Dec_26.safetensors && echo "f4e480550a0b56bc8aa435e01e28980133a251b5ced9197bc84735c9dfb5e636  big.safetensors" | sha256sum -c
+      - run: python lab/bigrun.py ${{ matrix.part }} 18 2700
+      - uses: actions/upload-artifact@v4
+        with:
+          name: big-${{ matrix.part }}
+          path: out/*.npz
+  collect:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: all
+          merge-multiple: true
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan lab-results-big
+          git rm -rfq --cached .
+          git add all/*.npz
+          git commit -qm "The grandmaster network's view of Fischer's decisions"
+          git push -f origin lab-results-big
