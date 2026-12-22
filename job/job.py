@@ -1,0 +1,2 @@
+import sys,os,time;sys.path.insert(0,'../kit')
+from kit import *;t=time.time();K=Kit();print('part',sys.argv[1:],'cpus',os.cpu_count(),open('/proc/cpuinfo').read().split('model name')[1].split('\n')[0]);print('bf16','avx512_bf16' in open('/proc/cpuinfo').read(),'amx','amx_bf16' in open('/proc/cpuinfo').read());K.evaluate(name='on GitHub',fseeds=(0,));open('out/r%s.txt'%sys.argv[1],'w').write('ok');print(time.time()-t)

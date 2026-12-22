@@ -1,0 +1,48 @@
+name: "Swarm: setup hello"
+on:
+  push:
+    branches: ["swarm/setup/hello"]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        part: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy scipy lightgbm chess
+      - run: git clone -q --depth 1 -b swarm-kit https://github.com/duckyisc00l/bobby-fischer-bot kit
+      - run: |
+          cd job && mkdir -p out && set -o pipefail
+          timeout 10m bash -c 'python job.py ${{ matrix.part }} 2' 2>&1 | tee out/log-${{ matrix.part }}.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p-${{ matrix.part }}
+          path: job/out
+  collect:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: all
+          merge-multiple: true
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan swarm-out/setup/hello
+          git rm -rfq --cached .
+          git add -f all
+          git commit -qm "Results of setup hello"
+          git push -qf origin swarm-out/setup/hello
