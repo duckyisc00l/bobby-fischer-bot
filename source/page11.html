@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bobby Fischer bot</title>
+<meta name="claude:search" content="A chess bot that plays the moves Bobby Fischer chose in his real games, then a strong engine once you leave them. Play as White or Black by dragging or tapping on a green and cream board, with ?? badges on your moves and !! on the bot's, and nonstop looping music. A Play again choice appears when a game ends.">
+<style>
+:root{color-scheme:dark;--bg:#1b1b1b;--ink:#f2f2f2;--lt:#ebeddc;--dk:#7b8b65}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.4 -apple-system,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:560px;margin:0 auto}
+#hdr{display:block;width:100%;height:auto}
+#bd{position:relative;width:100%;aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#sq{position:absolute;inset:0;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr)}
+#sq div{position:relative}
+.l{background:var(--lt)}.d{background:var(--dk)}
+.l.hl{background:#f5f682}.d.hl{background:#b9ca43}
+.ck{background-image:radial-gradient(circle,#ff2a1a 0,rgba(255,42,26,.65) 38%,transparent 72%)!important}
+.dot::before{content:"";position:absolute;left:35%;top:35%;width:30%;height:30%;border-radius:50%;background:rgba(0,0,0,.14);z-index:60}
+.ring::before{content:"";position:absolute;inset:0;border-radius:50%;border:6px solid rgba(0,0,0,.14);z-index:60}
+.ov::after{content:"";position:absolute;left:-50%;top:-50%;width:200%;height:200%;border-radius:50%;background:rgba(0,0,0,.22);z-index:70;pointer-events:none}
+#pc{position:absolute;inset:0;pointer-events:none}
+.p{position:absolute;width:12.5%;height:12.5%;transition:transform .2s ease}
+.p img{position:absolute;display:block;pointer-events:none}
+.p.drag{transition:none;z-index:300!important}
+.p.drag img.pi{transform:scale(1.45) translateY(-22%);transform-origin:50% 100%;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}
+.bg{z-index:5;animation:pop .25s ease}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+#pr{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;gap:4px;z-index:400}
+#pr.on{display:flex}
+#pr button{width:18%;aspect-ratio:1;background:var(--lt);border:0;border-radius:8px;position:relative;padding:0;cursor:pointer}
+#pr button img{position:absolute}
+#go{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:500;touch-action:manipulation}
+#go.on{display:flex}
+#go>div{width:min(78%,320px);background:#1b1b1b;border-radius:16px;padding:22px 20px;display:grid;gap:12px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#go b{font-size:26px;line-height:1.1}#go span{color:#c9c9c9}
+#go button,#ag{min-height:48px;font:inherit;font-size:18px;font-weight:600;border:0;border-radius:10px;background:#ebeddc;color:#1b1b1b;cursor:pointer;padding:0 18px}
+#go #gl{background:#333;color:#f2f2f2;font-weight:400;font-size:16px}
+#go [hidden],#ag[hidden]{display:none}#ag{justify-self:start}
+#go button:focus-visible,#ag:focus-visible{outline:3px solid #6fd0c0;outline-offset:2px}
+#bar{padding:14px 16px 24px;display:grid;gap:12px}
+#st{font-size:17px;min-height:1.4em}
+#pr button:focus-visible{outline:3px solid #81b64c;outline-offset:2px}
+#mv{font-size:15px;color:#b4b4b4;word-spacing:3px;line-height:1.6}
+#nt{font-size:16px;color:#6fd0c0;min-height:1.4em}#cr{font-size:13px;color:#8d8d8d;margin:8px 0 0}#cr a{color:inherit}
+#mv b{color:#e8e8e8;font-weight:600}
+</style>
+<main>
+<img id="hdr" alt="Bobby Fischer avatar saying: Resign. You're only delaying the inevitable." src="__HDR__">
+<div id="bd">
+ <div id="sq"></div>
+ <div id="pc"></div>
+ <div id="pr" role="dialog" aria-label="Promote to"></div>
+ <div id="go" role="dialog" aria-labelledby="gt"><div><b id="gt"></b><span id="gs"></span><button id="gb" type="button">Play again</button><button id="gl" type="button" hidden>Look at the board</button></div></div>
+</div>
+<div id="bar">
+ <div id="st">Your move.</div>
+ <button id="ag" type="button" hidden>Play again</button>
+ <div id="nt"></div>
+ <div id="mv"></div>
+ <p id="cr">Fischer's games from PGN Mentor. Engine: Stockfish 10 (<a href="https://github.com/niklasf/stockfish.js">github.com/niklasf/stockfish.js</a>) and Maia 1900 (<a href="https://github.com/CSSLab/maia-chess">github.com/CSSLab/maia-chess</a>), both free software under the GPL v3.</p>
+</div>
+</main>
+<audio id="a0" src="__MIX__" loop playsinline preload="auto"></audio>
+<script type="application/json" id="gm">__GAMES__</script>
+<script type="text/plain" id="mw">__MW__</script>
+<script type="text/plain" id="mh">__MH__</script>
+<script id="sfs">__SF__</script>
+<script id="eng">__ENG__</script>
+<script>__FEAT__</script>
+<script>
+{
+const SPR=__SPR__;
+const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+// every position from Fischer's real games -> the moves he chose there
+const MEM=new Map();
+{const A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',G=JSON.parse(document.getElementById('gm').textContent),B=makeEngine(),n=c=>{const i=A.indexOf(c);return 'abcdefgh'[i&7]+((i>>3)+1)};
+ for(const g of G){const [opp,yr,res,col,mv]=g.split('|');B.setFen(START);const c=col==='w'?0:1;
+  for(let i=0;i<mv.length;i+=2){const u=n(mv[i])+n(mv[i+1]);const m=B.quick(u);if(!m)break;
+   if(B.side===c){const k=c+':'+B.hash;let e=MEM.get(k);if(!e)MEM.set(k,e={});const uu=B.uci(m),y=+yr;
+    const w=(res==='1'?2:res==='0'?1:.35)*(y>=1970&&y<=1972?3:y>=1962?1.5:1);const x=e[uu]||(e[uu]={w:0,n:0,g:[]});x.w+=w;x.n++;x.g.push([w,opp,yr])}
+   B.make(m)}}}
+function recall(){const e=MEM.get(E.side+':'+E.hash);if(!e)return null;
+ const l=Object.keys(e).filter(u=>E.fromUci(u)).map(u=>[u,e[u]]);if(!l.length)return null;
+ let t=Math.random()*l.reduce((a,x)=>a+x[1].w,0);for(const x of l){t-=x[1].w;if(t<=0)return x}return l[0]}
+const E=makeEngine();
+let moves=[],sans=[],sel=-1,targets=[],busy=false,over=false,lastFrom=-1,lastTo=-1,lastBy=-1,worker=null,reqId=0,me=0,note='';
+const $=id=>document.getElementById(id);
+const sqEl=$('sq'),pcEl=$('pc'),prEl=$('pr'),st=$('st'),bd=$('bd');
+const cells=[];
+for(let r=0;r<8;r++)for(let f=0;f<8;f++){const d=document.createElement('div');d.className=(r+f)%2?'d':'l';sqEl.appendChild(d);cells.push(d)}
+function img(k,cls){const s=SPR[k];return '<img alt="" class="'+(cls||'')+'" src="'+s.src+'" style="left:'+s.x*100+'%;top:'+s.y*100+'%;width:'+s.w*100+'%;height:'+s.h*100+'%">'}
+function code(ch){return (ch===ch.toLowerCase()?'b':'w')+ch.toLowerCase()}
+const vx=f=>me?7-f:f,vy=r=>me?r:7-r;
+function cellOf(s){const [f,r]=E.sqFR(s);return cells[vy(r)*8+vx(f)]}
+function draw(anim){
+ let h='';
+ for(let r=0;r<8;r++)for(let f=0;f<8;f++){const F=me?7-f:f,R=me?r:7-r,c=E.pieceAt(F,R);if(!c)continue;const s=E.sqOf(F,R);
+  h+='<div class="p" data-s="'+s+'" style="left:'+f*12.5+'%;top:'+r*12.5+'%;z-index:'+(r+1)+'">'+img(code(c),'pi')+(s===lastTo&&lastBy>=0?img(lastBy===me?'bad':'good','bg'):'')+'</div>'}
+ pcEl.innerHTML=h;
+ cells.forEach(c=>c.classList.remove('hl','dot','ring','ck','ov'));
+ for(const s of [lastFrom,lastTo,sel])if(s>0)cellOf(s).classList.add('hl');
+ for(const m of targets){const t=(m>>7)&127;const [f,r]=E.sqFR(t);cellOf(t).classList.add(E.pieceAt(f,r)?'ring':'dot')}
+ if(E.inCheck())cellOf(E.kingSq()[E.side]).classList.add('ck');
+ if(anim){const [from,to]=anim;const el=pcEl.querySelector('[data-s="'+to+'"]');if(el){const [f1,r1]=E.sqFR(from),[f2,r2]=E.sqFR(to);
+  el.style.transition='none';el.style.transform='translate('+(vx(f1)-vx(f2))*100+'%,'+(vy(r1)-vy(r2))*100+'%)';el.style.zIndex=99;el.offsetWidth;el.style.transition='';el.style.transform=''}}
+ $('nt').textContent=note;$('mv').innerHTML=sans.map((m,i)=>(i%2===0?'<b>'+(i/2+1)+'.</b> ':'')+m.replace(/[<>&]/g,'')).join(' ');
+}
+const go=$('go');let endT=0;
+function card(t,s,b,look){$('gt').textContent=t;$('gs').textContent=s;$('gb').textContent=b;$('gl').hidden=!look;go.classList.add('on')}
+function status(){ending();if(over){clearTimeout(endT);endT=setTimeout(()=>{if(over)card(!E.legal().length&&E.inCheck()?(E.side===me?'You lost':'You won!'):'Draw',st.textContent,'Play again',true)},1100)}}
+function ending(){
+ const lm=E.legal();
+ if(!lm.length){over=true;st.textContent=E.inCheck()?(E.side!==me?'Checkmate. You beat Fischer!':'Checkmate. You were only delaying the inevitable.'):'Stalemate. A draw.';return}
+ if(E.half>=100){over=true;st.textContent='Draw by the fifty-move rule.';return}
+ const hh=E.hh,h=hh[hh.length-1];if(hh.filter(x=>x===h).length>=3){over=true;st.textContent='Draw by repetition.';return}
+ const c=E.counts(),ks=Object.keys(c).map(Number),minor=ks.reduce((a,k)=>a+((k&7)!==6?c[k]:0),0);
+ if(ks.every(k=>[2,3,6].includes(k&7))&&minor<=1){over=true;st.textContent='Draw. Not enough material.';return}
+ st.textContent=busy?'Fischer is thinking…':E.side===me?(E.inCheck()?'Check. Your move.':'Your move.'):'';
+}
+function play(m){
+ const by=E.side;sans.push(E.san(m));const u=E.uci(m);E.make(m);moves.push(u);
+ lastFrom=m&127;lastTo=(m>>7)&127;lastBy=by;sel=-1;targets=[];draw([lastFrom,lastTo]);status();
+}
+function reset(list){
+ E.setFen(START);moves=[];sans=[];over=false;lastFrom=lastTo=lastBy=-1;sel=-1;targets=[];
+ for(const u of list||[]){const m=E.fromUci(u);if(!m)break;lastBy=E.side;sans.push(E.san(m));E.make(m);moves.push(u);lastFrom=m&127;lastTo=(m>>7)&127}
+ draw();status();if(!over&&E.side!==me)botMove();
+}
+let maia=null,maiaE=null;
+function human(){try{if(!maia){const d=id=>{const s=atob($(id).textContent),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
+  maia=makeMaia(new Int8Array(d('mw')),new Float32Array(d('mh')));maiaE=makeEngine()}return maia(maiaE,moves)}catch(e){return null}}
+setTimeout(human,900);
+function botMove(){
+ if(over)return;busy=true;status();
+ const id=++reqId,t0=Date.now();let got=false;
+ const done=(u,nt)=>{if(got||id!==reqId)return;got=true;setTimeout(()=>{if(id!==reqId)return;busy=false;note=nt||'';play(E.fromUci(u)||E.legal()[0])},Math.max(0,250-(Date.now()-t0)))};
+ const bk=recall();
+ if(bk){const g=bk[1].g.slice().sort((a,b)=>b[0]-a[0])[0];
+  done(bk[0],'Real Fischer move: he played this against '+g[1]+' in '+g[2]+(bk[1].n>1?' ('+bk[1].n+' games)':'')+'.');return}
+ const ms=E.legal().length===1?50:700;
+ const backup=()=>{if(got||id!==reqId)return;let u='';try{const W=makeEngine();W.setFen(START);for(const x of moves)W.make(W.fromUci(x));u=W.think(500).uci}catch(e){}done(u)};
+ // first choice: Stockfish in the background. If that is blocked: Stockfish in the page. Last resort: the small engine.
+ // one long look for the best move, then a short look at alternatives Fischer might have preferred
+ const ask=e=>{e.on=deep=>{if(id!==reqId)return;e.on=(u,lines)=>{let f='';try{f=chooseFischer(E,deep,lines,STYLE,MIX,moves,human())}catch(err){}done(f||deep)};
+   e.cmd('setoption name MultiPV value 4');e.cmd('go movetime '+Math.round(ms*.28))};
+  e.cmd('position startpos moves '+moves.join(' '));e.cmd('setoption name MultiPV value 1');e.cmd('go movetime '+Math.round(ms*.65))};
+ const inPage=()=>{if(got||id!==reqId)return;try{ask(local())}catch(e){pageSF=null;backup();return}setTimeout(backup,ms+2500)};
+ if(bg&&bg.ready){ask(bg);setTimeout(()=>{if(!got&&id===reqId){dropBg();inPage()}},ms+1200)}
+ else setTimeout(inPage,60);
+}
+const STYLE=__STYLE__;
+const MIX=__MIXW__;
+const OPT=['setoption name Contempt value 40','ucinewgame','isready'];
+let bg=null,pageSF=null;
+const heard=(e,s)=>{if(typeof s!=='string')return;if(s==='readyok')e.ready=true;else if(s.startsWith('bestmove')){
+  // ignore answers to searches that were cancelled
+  if(e.skip>0){e.skip--;e.pv={};return}e.open=false;const f=e.on,l=Object.values(e.pv);e.on=null;e.pv={};f&&f(s.split(' ')[1],l)}
+ else{const m=s.match(/ depth (\d+) .*multipv (\d+) score (cp|mate) (-?\d+).* pv (\S+)/);if(m&&!/bound/.test(s))e.pv[m[2]]=[m[5],m[3]==='mate'?(+m[4]>0?3000:-3000):+m[4],+m[1]]}};
+function wrap(send){const e={ready:false,on:null,open:false,skip:0,pv:{}};e.cmd=c=>{if(c.startsWith('position')&&e.open){e.skip++;send('stop')}if(c.startsWith('go')){e.open=true;e.pv={}}send(c)};return e}
+function local(){if(!pageSF){let M=null,q=[];const send=c=>q?q.push(c):M.ccall('uci_command','number',['string'],[c]);const e=wrap(send);
+ M=startSF(s=>heard(e,s),k=>{window.engineKind='page '+k;const l=q;q=null;l.forEach(send)});OPT.forEach(e.cmd);pageSF=e}return pageSF}
+function dropBg(){try{bg&&bg.w.terminate()}catch(e){}bg=null}
+try{
+ const src=$('sfs').textContent+';let q=[];const run=c=>M.ccall("uci_command","number",["string"],[c]);onmessage=e=>run(e.data);const M=startSF(s=>postMessage(s),k=>postMessage("up "+k));';
+ const w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+ const e=bg=wrap(c=>w.postMessage(c));e.w=w;
+ w.onmessage=m=>{if(typeof m.data==='string'&&m.data.startsWith('up ')){window.engineKind='background '+m.data.slice(3);OPT.forEach(e.cmd)}else heard(e,m.data)};w.onerror=dropBg;
+}catch(e){bg=null}
+// if the background one hasn't woken up, warm up the in-page one before it's needed
+setTimeout(()=>{if(!(bg&&bg.ready))try{local()}catch(e){}},1800);
+// input: tap or drag
+function sqAt(x,y){const r=sqEl.getBoundingClientRect();const f=Math.floor((x-r.left)/r.width*8),row=Math.floor((y-r.top)/r.height*8);
+ return f<0||f>7||row<0||row>7?-1:me?E.sqOf(7-f,row):E.sqOf(f,7-row)}
+function canAct(){return !busy&&!over&&E.side===me&&!prEl.classList.contains('on')}
+function tryMove(s){const tm=targets.filter(m=>((m>>7)&127)===s);if(!tm.length)return false;
+ if(tm.length>1){askPromo(tm);return true}play(tm[0]);if(!over)botMove();return true}
+function own(s){const [f,r]=E.sqFR(s);const c=E.pieceAt(f,r);return c&&(c===c.toUpperCase())===(me===0)}
+let drag=null;
+$('gb').onclick=()=>{go.classList.remove('on');if(over)newGame()};
+$('gl').onclick=()=>{go.classList.remove('on');$('ag').hidden=false};
+$('ag').onclick=()=>newGame();
+function newGame(){clearTimeout(endT);$('ag').hidden=true;reqId++;busy=false;note='';reset([])}
+bd.addEventListener('pointerdown',e=>{
+ if(e.target.closest('#pr,#go'))return;if(!canAct())return;
+ const s=sqAt(e.clientX,e.clientY);if(s<0)return;
+ if(sel>0&&s!==sel&&tryMove(s))return;
+ if(own(s)){const wasSel=sel===s;sel=s;targets=E.legal().filter(m=>(m&127)===s);draw();
+  const el=pcEl.querySelector('[data-s="'+s+'"]');const r=bd.getBoundingClientRect();
+  drag={s,el,x0:e.clientX,y0:e.clientY,moved:false,wasSel,r,hover:-1};bd.setPointerCapture(e.pointerId)}
+ else{sel=-1;targets=[];draw()}
+});
+bd.addEventListener('pointermove',e=>{
+ if(!drag)return;const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
+ if(!drag.moved&&Math.hypot(dx,dy)<6)return;
+ if(!drag.moved){drag.moved=true;drag.el&&drag.el.classList.add('drag')}
+ if(drag.el)drag.el.style.transform='translate('+dx+'px,'+dy+'px)';
+ const h=sqAt(e.clientX,e.clientY);if(h!==drag.hover){if(drag.hover>0)cellOf(drag.hover).classList.remove('ov');drag.hover=h;if(h>0)cellOf(h).classList.add('ov')}
+});
+function endDrag(e,cancel){
+ if(!drag)return;const d=drag;drag=null;
+ if(d.hover>0)cellOf(d.hover).classList.remove('ov');
+ if(!d.moved){if(d.wasSel){sel=-1;targets=[];draw()}return}
+ const s=cancel?-1:sqAt(e.clientX,e.clientY);
+ if(s>0&&s!==d.s){const tm=targets.filter(m=>((m>>7)&127)===s);
+  if(tm.length){if(d.el){d.el.classList.remove('drag');d.el.style.transform=''}
+   if(tm.length>1){draw();askPromo(tm)}else{const m=tm[0];const by=E.side;sans.push(E.san(m));moves.push(E.uci(m));E.make(m);lastFrom=m&127;lastTo=(m>>7)&127;lastBy=by;sel=-1;targets=[];draw();status();if(!over)botMove()}
+   return}}
+ draw();
+}
+bd.addEventListener('pointerup',e=>endDrag(e,false));
+bd.addEventListener('pointercancel',e=>endDrag(e,true));
+function askPromo(tm){
+ prEl.innerHTML=['q','r','b','n'].map(k=>'<button type="button" data-k="'+k+'" aria-label="'+{q:'Queen',r:'Rook',b:'Bishop',n:'Knight'}[k]+'">'+img((me?'b':'w')+k)+'</button>').join('');
+ prEl.classList.add('on');
+ prEl.onclick=e=>{const bt=e.target.closest('button');if(!bt)return;const pr={n:2,b:3,r:4,q:5}[bt.dataset.k];
+  const m=tm.find(x=>((x>>14)&7)===pr);prEl.classList.remove('on');if(m){play(m);if(!over)botMove()}};
+ prEl.querySelector('button').focus();
+}
+// nonstop music: both songs in one looping track. iPhones need one touch before any sound; after that it restarts itself if anything pauses it.
+const au=$('a0');let ctx=null,node=null,useCtx=false,touched=false,timer=0;
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+const playing=()=>useCtx?!!(node&&ctx.state==='running'):!au.paused&&au.currentTime>0;
+function viaCtx(){
+ if(!ctx)return;useCtx=true;au.pause();ctx.resume().catch(()=>{});if(node||viaCtx.busy)return;viaCtx.busy=true;
+ const bin=atob(au.getAttribute('src').split(',')[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+ ctx.decodeAudioData(u.buffer,buf=>{node=ctx.createBufferSource();node.buffer=buf;node.loop=true;node.connect(ctx.destination);node.start()},()=>{viaCtx.busy=false});
+}
+function music(gesture){
+ if(document.hidden||playing())return;
+ if(gesture){touched=true;if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(C)try{ctx=new C()}catch(e){}}if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})}
+ if(useCtx){viaCtx();return}
+ const p=au.play();if(p)p.catch(()=>{});
+ // if the normal player stays silent, switch to the second one
+ if(touched&&!timer)timer=setTimeout(()=>{timer=0;if(!playing()&&!document.hidden)viaCtx()},900);
+}
+for(const ev of ['pointerup','touchend','click','keydown'])document.addEventListener(ev,()=>music(true),true);
+document.addEventListener('visibilitychange',()=>music(false));
+au.addEventListener('pause',()=>{if(touched&&!useCtx)setTimeout(()=>music(false),150)});
+setInterval(()=>{if(touched)music(false)},2000);
+music(false);
+window.claude?.hot?.snapshot?.(()=>({moves,me}));
+const start=d=>{me=d&&d.me===1?1:0;reset(Array.isArray(d&&d.moves)?d.moves:[])};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
