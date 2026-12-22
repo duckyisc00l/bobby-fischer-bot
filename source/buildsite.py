@@ -18,7 +18,7 @@ h=re.sub(r'<meta name="claude:search"[^>]*>','<meta name="description" content="
 open('sitepage.html','w').write(h)
 b=lambda f:base64.b64encode(open(f,'rb').read()).decode();R=lambda f:open(f).read()
 sub={'__STYLE__':R('style5.json'),'__MIXW__':R('mixtmp.json').strip(),'__MIX3__':MIX3,'__FEAT__':R('feat.js')+R('choose10.js')+R('maia.js'),'__MW__':b('ft/q8.bin'),'__MH__':b('ft/q32.bin'),
-'__HDR__':'data:image/jpeg;base64,'+b('hdr2.jpg'),'__MIX__':'data:audio/mpeg;base64,'+b('mix.mp3'),'__ENG__':R('eng.js'),'__SPR__':json.dumps(json.load(open('sprites2.json')),separators=(',',':')),'__GAMES__':R('games.json').replace('<','\\u003c'),
+'__HDR__':'data:image/jpeg;base64,'+b('hdr2.jpg'),'__MIX__':'data:audio/mpeg;base64,'+b('mix.mp3'),'__ENG__':R('eng.js'),'__SPR__':json.dumps(json.load(open('sprites3.json')),separators=(',',':')),'__GAMES__':R('games.json').replace('<','\\u003c'),
 '__SF__':R('sf.js')+R('sf19page.js')+R('start19.js')+'const WASM19="'+b('sf19/package/bin/stockfish-19-lite-single.wasm')+'";'}
 for k,v in sub.items():
     assert h.count(k)==1,(k,h.count(k));h=h.replace(k,v)
